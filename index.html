@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#23201b">
+<title>牛舎マップ</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@500;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* 在庫チェック・ポケット台帳と同じ見た目の系統。手袋でも押せる大きさ。
+   分娩の色は Excel の凡例に合わせる：濃い赤≦7日、赤＝監視中（14日前から）、黄≦30日、薄黄≦60日、緑＝分娩済 */
+:root{color-scheme:light dark;--bg:light-dark(#f3f0e8,#141312);--card:light-dark(#fffdf8,#1f1d1a);--ink:light-dark(#1d1b17,#efebe3);--mute:light-dark(#625c52,#a59e92);--line:light-dark(#dcd5c6,#37332d);--kraft:#d9a441;--kink:#1d1a10;--head:#23201b;--acc:#c8402a;--ok:light-dark(#2f6b45,#7cc495);--warnbg:light-dark(#fbe4dc,#3a1f19);
+ --d7:light-dark(#9e1c12,#e0573f);--d14:light-dark(#f2b3a6,#6a2a20);--d30:light-dark(#f7dd7a,#5c4a12);--d60:light-dark(#fbf0c4,#3b3420);--dn:light-dark(#cfe8d5,#1f3a29);
+ --pq:light-dark(#dcebdf,#1f3a29);--pqi:light-dark(#2f6b45,#9bd4ae);--tk:light-dark(#dde6f3,#1d2a3c);--tki:light-dark(#2b4f80,#9cbbe6)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--head);color:#f3efe6;padding:12px max(4vw,14px)}
+.hrow{display:flex;align-items:center;gap:10px;max-width:900px;margin:0 auto}
+.hrow h1{font:800 20px/1.15 "M PLUS 1p",sans-serif;margin:0;flex:1}
+.hrow h1 small{display:block;font:500 13px/1.3 "Noto Sans JP",sans-serif;color:#cfc8ba}
+nav.bot{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--head);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav.bot a{flex:1;text-align:center;color:#cfc8ba;text-decoration:none;font:700 13px/1.2 "Noto Sans JP",sans-serif;padding:8px 2px;border-radius:10px}
+nav.bot a b{display:block;font-size:20px;line-height:1.1}
+nav.bot a.on{background:#3a352d;color:#fff}
+main{max-width:900px;margin:0 auto;padding:12px max(4vw,14px) 100px}
+h2{font:800 18px/1.3 "M PLUS 1p",sans-serif;margin:22px 0 8px}
+h3{font:800 16px/1.3 "M PLUS 1p",sans-serif;margin:0 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.list{display:grid;gap:8px}
+.small,.empty{color:var(--mute);font-size:14px}
+.note{font-size:13px;color:var(--mute);margin-top:6px}
+.btn{flex:none;font:700 15px/1.1 "Noto Sans JP",sans-serif;padding:12px 14px;min-height:46px;border-radius:23px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.pri{background:light-dark(#23201b,#d9a441);color:light-dark(#f3efe6,#1d1a10);border-color:transparent}
+.btn.big{width:100%;min-height:62px;font-size:19px;border-radius:16px}
+.btn.warn{color:var(--acc);border-color:var(--acc)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 6px;position:sticky;top:0;z-index:5;background:var(--bg);scrollbar-width:none}
+.chips a{flex:none;font:800 15px/1 "M PLUS 1p",sans-serif;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none}
+.chips a.on{background:var(--head);color:#f3efe6;border-color:transparent}
+input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-height:48px}
+.alert{background:var(--warnbg);border-left:6px solid var(--acc);border-radius:10px;padding:10px 12px;font-size:15px}
+.alert b{color:var(--acc)}
+.okbar{background:var(--pq);color:var(--ok);border-radius:10px;padding:10px 12px;font-weight:700}
+.st{display:inline-block;font:800 13px/1 "Noto Sans JP",sans-serif;border-radius:8px;padding:6px 7px;white-space:nowrap}
+.st.ng{background:var(--acc);color:#fff}.st.ok{background:var(--pq);color:var(--ok)}.st.wa{background:light-dark(#fbe7c2,#4a3613);color:light-dark(#7a4b00,#f2c66d)}.st.no{background:var(--line);color:var(--mute)}
+/* 配置図 */
+.sec{font:800 16px/1.3 "M PLUS 1p",sans-serif;margin:18px 0 2px}
+.sec small{display:block;font:400 12px/1.4 "Noto Sans JP",sans-serif;color:var(--mute)}
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:8px}
+.room{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
+.room.empty0{opacity:.55}
+.rh{display:flex;align-items:baseline;gap:6px;padding:2px 4px 6px}
+.rh b{font:800 17px/1.1 "M PLUS 1p",sans-serif;flex:1}
+.rh span{font-size:13px;color:var(--mute)}
+.cows{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.cow{display:flex;align-items:center;gap:4px;border-radius:8px;padding:5px 6px;background:light-dark(#f6f2e9,#191816);border:1px solid transparent;cursor:pointer;font-size:13px;line-height:1.15;color:inherit;text-align:left;font-family:inherit;min-height:38px}
+.cow .tg{font:800 15px/1 "M PLUS 1p",sans-serif;flex:1}
+.cow .tg i{font-style:normal;color:var(--acc);font-size:11px;margin-right:1px}
+.cow .dd{font:800 13px/1 "M PLUS 1p",sans-serif}
+.cow .pl{font-size:11px;color:var(--mute);display:block}
+.cow.k7{background:var(--d7);color:#fff}.cow.k7 .pl,.cow.k7 .tg i{color:#ffe3dc}
+.cow.k14{background:var(--d14)}.cow.k30{background:var(--d30)}.cow.k60{background:var(--d60)}.cow.kd{background:var(--dn)}
+.cow.hit{outline:3px solid var(--kraft);outline-offset:1px}
+.pg{font-size:11px;font-weight:700}.pg.bad{color:var(--acc)}
+.legend{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--mute);margin:6px 0}
+.legend span{display:inline-flex;align-items:center;gap:4px}.legend i{width:14px;height:14px;border-radius:4px;display:inline-block;border:1px solid var(--line)}
+/* タンク */
+.tank{display:grid;gap:8px}
+.big{font:800 30px/1.1 "M PLUS 1p",sans-serif}.big small{font:500 14px "Noto Sans JP",sans-serif;color:var(--mute)}
+.gauge{height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin:4px 0}
+.gauge i{display:block;height:100%;background:var(--kraft)}.gauge i.lo{background:var(--acc)}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:12px;color:var(--mute);font-weight:700;background:light-dark(#f6f2e9,#191816);position:sticky;top:0}
+td:first-child,th:first-child{text-align:left}
+tr.past td{color:var(--mute)}
+td.fix{font-weight:800}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:15px;margin:6px 0}
+.kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:700}
+/* 分娩 */
+.bars{display:flex;align-items:flex-end;gap:2px;height:90px;padding:4px 2px 0;border-bottom:1px solid var(--line)}
+.bars div{flex:1;background:var(--kraft);border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.bars div.we{background:light-dark(#b98a2e,#a7802f)}
+.bars div.pk{background:var(--acc)}
+.bax{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:2px}
+.day{margin-top:12px}
+.dh{display:flex;align-items:center;gap:8px;font:800 16px/1.2 "M PLUS 1p",sans-serif;margin:0 2px 6px}
+.dh .n{margin-left:auto;font:700 13px "Noto Sans JP";color:var(--mute)}
+.crow{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-height:54px;cursor:pointer;width:100%;font:inherit;color:inherit;text-align:left}
+.crow .t{flex:1}.crow .t b{font:800 18px/1.1 "M PLUS 1p",sans-serif}.crow .t span{display:block;font-size:13px;color:var(--mute)}.crow .t span.st{display:inline-block;vertical-align:3px;margin-left:4px;font-size:12px;padding:4px 6px}
+.modal{position:fixed;inset:0;background:rgb(0 0 0/.5);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.modal .card{width:min(760px,100%);border-radius:18px 18px 0 0;padding:18px 16px 30px;max-height:88vh;overflow:auto}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#23201b;color:#f3efe6;padding:12px 18px;border-radius:24px;z-index:60;font-weight:700;box-shadow:0 4px 16px rgb(0 0 0/.3)}
+@media (max-width:420px){.rooms{grid-template-columns:1fr}.two{grid-template-columns:1fr}}
+</style></head><body>
+<header><div class="hrow"><h1>牛舎マップ<small id="sub">まだ読んでいません</small></h1></div></header>
+<main id="app"></main>
+<nav class="bot" id="nav">
+ <a href="#home" data-r="home"><b>🏠</b>今日</a>
+ <a href="#map" data-r="map"><b>🐄</b>配置図</a>
+ <a href="#tank" data-r="tank"><b>🛢️</b>タンク</a>
+ <a href="#calv" data-r="calv"><b>🍼</b>分娩</a>
+ <a href="#data" data-r="data"><b>📂</b>読む</a>
+</nav>
+<input type="file" id="xf" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+<script>
+/* 牛舎マップ（スマホ版） v1
+   牛舎マップの正本（.xlsx）を読んで見るだけ。Excelは書きかえない。
+   計算はしない：Excelで最後に保存したときの値（キャッシュ値）をそのまま出す。
+   読んだ中身はこのスマホの中（localStorage）だけに置く。GitHubには牛のデータを上げない。 */
+const KEY='gyusha-map-v1',DAY=864e5;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast=m=>{const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),2200)};
+let D=null;try{D=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+
+/* ---------- xlsx を読む（在庫チェックと同じ。ZIPをほどいてXMLを読むだけ） ---------- */
+async function unzip(buf){const u=new Uint8Array(buf),v=new DataView(buf);let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-70000);i--)if(v.getUint32(i,true)===0x06054b50){e=i;break}
+ if(e<0)throw new Error('xlsx（ZIP）ではありません');const n=v.getUint16(e+10,true);let p=v.getUint32(e+16,true);const ent={};const dec=new TextDecoder();
+ for(let k=0;k<n;k++){if(v.getUint32(p,true)!==0x02014b50)break;const meth=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),off=v.getUint32(p+42,true);
+  ent[dec.decode(u.subarray(p+46,p+46+nl))]={meth,cs,off};p+=46+nl+xl+cl}
+ return async name=>{const f=ent[name];if(!f)return null;const ln=v.getUint16(f.off+26,true),lx=v.getUint16(f.off+28,true);const data=u.subarray(f.off+30+ln+lx,f.off+30+ln+lx+f.cs);
+  if(f.meth===0)return dec.decode(data);if(f.meth!==8)throw new Error('この圧縮は読めません');
+  const st=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(st).text()}}
+const XP=t=>new DOMParser().parseFromString(t,'application/xml');
+const TAG=(n,t)=>[...n.getElementsByTagNameNS('*',t)];
+async function readBook(file){const get=await unzip(await file.arrayBuffer());const wb=XP(await get('xl/workbook.xml')||'');const rel=XP(await get('xl/_rels/workbook.xml.rels')||'');
+ const tg={};for(const r of TAG(rel,'Relationship')){let t=r.getAttribute('Target');t=t.startsWith('/')?t.slice(1):'xl/'+t.replace(/^\.\//,'');tg[r.getAttribute('Id')]=t}
+ const sheets={};for(const s of TAG(wb,'sheet')){const rid=s.getAttribute('r:id')||s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');sheets[s.getAttribute('name')]=tg[rid]}
+ let sst=[];const ss=await get('xl/sharedStrings.xml');
+ if(ss)sst=TAG(XP(ss),'si').map(si=>TAG(si,'t').filter(t=>t.parentNode.localName!=='rPh').map(t=>t.textContent).join(''));
+ return{names:Object.keys(sheets),async sheet(nm){const pth=sheets[nm];if(!pth)return null;const doc=XP(await get(pth));const C={};
+  for(const c of TAG(doc,'c')){const r=c.getAttribute('r'),t=c.getAttribute('t');const vv=TAG(c,'v')[0];let val=null;
+   if(t==='s')val=vv?sst[+vv.textContent]:null;else if(t==='inlineStr')val=TAG(c,'t').filter(x=>x.parentNode.localName!=='rPh').map(x=>x.textContent).join('');
+   else if(t==='str'||t==='e')val=vv?vv.textContent:null;else if(t==='b')val=vv?vv.textContent==='1':null;else val=vv&&vv.textContent!==''?Number(vv.textContent):null;
+   if(val!==null&&val!=='')C[r]=val}return C}}}
+
+/* ---------- 値の形をそろえる ---------- */
+const xd=n=>{if(typeof n!=='number'||!isFinite(n)||n<20000)return'';const d=new Date(Date.UTC(1899,11,30)+Math.round(n)*DAY);return d.toISOString().slice(0,10)};
+const xs=v=>v==null?'':String(v).trim();
+const xn=v=>typeof v==='number'&&isFinite(v)?v:(v!=null&&v!==''&&isFinite(+v)?+v:null);
+const colN=s=>{let n=0;for(const ch of s)n=n*26+ch.charCodeAt(0)-64;return n};
+const colS=n=>{let s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-m-1)/26}return s};
+const at=(C,c,r)=>C[colS(c)+r];
+const WD='日月火水木金土';
+const md=s=>{if(!s)return'';const d=new Date(s+'T00:00:00');return`${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）`};
+const md0=s=>{if(!s)return'';const d=new Date(s+'T00:00:00');return`${d.getMonth()+1}/${d.getDate()}`};
+const dd=(a,b)=>Math.round((new Date(a+'T00:00:00')-new Date(b+'T00:00:00'))/DAY);
+const kg=v=>v==null?'':Math.round(v).toLocaleString('ja-JP');
+const todayISO=()=>{const t=new Date();return new Date(t.getTime()-t.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+
+/* ---------- 配置図のシートを読む ----------
+   どのシートも同じ形：房の見出し（名前・3つ右に頭数・5つ右に量）が A・J・S・AB 列に並び、
+   その下に牛が2列（耳標・妊鑑・分娩まで・プランと量 の4マス×2）。 */
+const MAPS=['成雌牛舎','総合・育成','黒毛ドナー牛舎','試験牛舎','放牧・その他'];
+const NOTROOM=/タンク|残量|基準日|測った|容量|日から|日数|凡例|居場所：/;
+function parseMap(C){
+ let maxR=0;for(const a in C){const r=+a.replace(/^[A-Z]+/,'');if(r>maxR)maxR=r}
+ const isHead=(r,c)=>{const v=at(C,c,r);return typeof v==='string'&&!NOTROOM.test(v)&&xn(at(C,c+3,r))!=null&&r>=4};
+ const headRow=r=>[1,10,19,28].some(c=>isHead(r,c));
+ const secRow=r=>{const v=at(C,1,r);return r>=4&&typeof v==='string'&&!headRow(r)&&xn(at(C,4,r))==null&&!/^\d{3}/.test(v.replace(/^初\??/,''))&&!at(C,2,r)};
+ const out=[];let sec=null;
+ for(let r=4;r<=maxR;r++){
+  if(secRow(r)){const t=xs(at(C,1,r));const [title,...rest]=t.split(/※/);const note=[rest.join('※'),xs(at(C,7,r))].filter(Boolean).join(' ');
+   if(t.length>40&&!rest.length){/* ただの説明の行 */continue}
+   sec={title:title.trim(),note:note?('※'+note).replace(/^※※/,'※'):'',rooms:[]};out.push(sec);continue}
+  for(const c of [1,10,19,28]){if(!isHead(r,c))continue;
+   if(!sec){sec={title:'',note:'',rooms:[]};out.push(sec)}
+   const room={name:xs(at(C,c,r)),n:xn(at(C,c+3,r)),kg:xn(at(C,c+5,r)),cows:[]};
+   for(let rr=r+1;rr<=maxR;rr++){if(headRow(rr)||secRow(rr))break;
+    for(const s of [c,c+4]){const t=at(C,s,rr);if(t==null||t==='')continue;const tag=xs(t);
+     const d=at(C,s+2,rr);room.cows.push({tag,ng:xs(at(C,s+1,rr)),d:xn(d),pl:xs(at(C,s+3,rr))})}}
+   sec.rooms.push(room)}}
+ return out.filter(s=>s.rooms.length)}
+const bare=t=>t.replace(/^初\??/,'').trim();
+
+async function importXlsx(file){
+ const bk=await readBook(file);
+ if(!bk.names.includes('成雌牛舎'))throw new Error('「成雌牛舎」シートがありません。牛舎マップの正本を選んでください');
+ const out={file:file.name,read:new Date().toISOString(),maps:{},cal:[],tanks:{},next:null,teiki:[]};
+ for(const nm of MAPS){const C=await bk.sheet(nm);if(!C)continue;out.maps[nm]=parseMap(C);if(nm==='成雌牛舎'){out.base=xd(C.C3);out.loc=xs(C.G1).replace(/／.*$/,'').replace('居場所：','').trim();
+   out.seishi={e:xn(C.F4),w:xn(C.O4),e7:xn(C.F5),w7:xn(C.O5)}}}
+ /* 分娩予定：牛別カレンダー（成雌のタンクに関わる牛）＋妊娠データ貼り付け */
+ const K=await bk.sheet('牛別カレンダー');const seen=new Set();
+ if(K)for(let r=6;r<=600;r++){const a=xs(K['A'+r]);if(!/^\d{3}[A-Z]/.test(a))continue;
+  out.cal.push({tag:a,room:xs(K['B'+r]),tank:xs(K['C'+r]),plan:xs(K['D'+r]),ng:xs(K['E'+r]),due:xd(K['F'+r]),stop:xd(K['G'+r]),wa:xs(K['K'+r])==='○',velos:xs(K['N'+r])});seen.add(a)}
+ const P=await bk.sheet('妊娠データ貼り付け');
+ if(P)for(let r=2;r<=600;r++){const a=xs(P['A'+r]);if(!/^\d{3}[A-Z]/.test(a))continue;const real=xd(P['J'+r]);
+  const c=out.cal.find(x=>x.tag===a);if(c){c.real=real;c.ai=xd(P['E'+r]);continue}
+  const due=xd(P['D'+r]);if(due)out.cal.push({tag:a,room:'',tank:'',plan:xs(P['F'+r]),ng:xs(P['C'+r]),due,real,wa:false,velos:''})}
+ /* 成雌タンク（東・西） */
+ const T=await bk.sheet('タンク別の発注');
+ if(T){const rows=[];for(let r=20;r<=60;r++){const b=xd(T['B'+r]);if(!b)continue;
+   rows.push({no:xn(T['A'+r]),day:b,dl:xd(T['C'+r]),on:xn(T['E'+r]),
+    e:{use:xn(T['F'+r]),pre:xn(T['G'+r]),calc:xn(T['I'+r]),fix:xn(T['J'+r]),amt:xn(T['K'+r]),post:xn(T['L'+r]),j:xs(T['M'+r])},
+    w:{use:xn(T['N'+r]),pre:xn(T['O'+r]),calc:xn(T['Q'+r]),fix:xn(T['R'+r]),amt:xn(T['S'+r]),post:xn(T['T'+r]),j:xs(T['U'+r])},memo:xs(T['W'+r])})}
+  out.tanks.seishi={meas:xd(T.C4),e:xn(T.C5),w:xn(T.C6),cap:xn(T.C8),safe:xn(T.C11),rows}}
+ const S=await bk.sheet('総合タンク');
+ if(S){const rows=[];for(let r=19;r<=40;r++){const b=xd(S['B'+r]);if(!b)continue;
+   rows.push({day:b,dl:xd(S['C'+r]),use:xn(S['E'+r]),pre:xn(S['F'+r]),calc:xn(S['G'+r]),fix:xn(S['H'+r]),amt:xn(S['I'+r]),post:xn(S['J'+r]),j:xs(S['K'+r]),memo:xs(S['L'+r])})}
+  out.tanks.sogo={meas:xd(S.C4),val:xn(S.C5),cap:xn(S.C6),safe:xn(S.C7),n:xn(S.I6),use:xn(S.I7),now:xn(S.I8),days:xn(S.I9),empty:xd(S.I10),safeDay:xd(S.I11),orderBy:xd(S.I12),judge:xs(S.I14),rows}}
+ const G=await bk.sheet('育成タンク');
+ if(G){const rows=[];for(let r=28;r<=90;r++){const b=xd(G['B'+r]);if(!b)continue;
+   rows.push({no:xn(G['A'+r]),day:b,dl:xd(G['C'+r]),on:xn(G['E'+r]),
+    e:{use:xn(G['F'+r]),pre:xn(G['G'+r]),calc:xn(G['I'+r]),fix:xn(G['J'+r]),amt:xn(G['K'+r]),post:xn(G['L'+r]),j:xs(G['M'+r])},
+    w:{use:xn(G['N'+r]),pre:xn(G['O'+r]),calc:xn(G['Q'+r]),fix:xn(G['R'+r]),amt:xn(G['S'+r]),post:xn(G['T'+r]),j:xs(G['U'+r])},memo:xs(G['W'+r])})}
+  out.tanks.ikusei={start:xd(G.C12),cap:xn(G.C16),state:xs(G.I15),e1:xn(G.I13),w1:xn(G.I14),rows}}
+ /* 次の注文 */
+ const N=await bk.sheet('次の注文');
+ if(N){out.today=xd(N.B3);const cols=['C','D','E'],fc=['F','G','H'];
+  out.next={dl:cols.map(c=>xd(N[c+6])),day:cols.map(c=>xd(N[c+7])),items:[]};
+  for(let r=8;r<=14;r++){const a=xs(N['A'+r]);if(!a)continue;out.next.items.push({name:a,unit:xs(N['B'+r]),q:cols.map(c=>xn(N[c+r])),k:fc.map(c=>xs(N[c+r])),stock:xn(N['J'+r]),cnt:xd(N['K'+r])})}
+  for(let r=17;r<=32;r++){const a=xs(N['A'+r]);if(!a||/^・/.test(a))continue;out.teiki.push({name:a,unit:xs(N['B'+r]),q:xn(N['C'+r]),due:xd(N['D'+r]),st:xs(N['E'+r]),last:xd(N['F'+r]),stock:xn(N['G'+r])})}}
+ D=out;localStorage.setItem(KEY,JSON.stringify(out));
+ let n=0;for(const m of Object.values(out.maps))for(const s of m)for(const r of s.rooms)n+=r.cows.length;
+ toast(`読みました：${n}頭・分娩予定${out.cal.length}頭`);location.hash='#home';render()}
+
+/* ---------- 牛ごとの情報をまとめる ---------- */
+function cowIndex(){const I={};if(!D)return I;
+ for(const [sh,secs] of Object.entries(D.maps))for(const s of secs)for(const r of s.rooms)for(const c of r.cows){I[bare(c.tag)]={...c,sheet:sh,sec:s.title,room:r.name}}
+ return I}
+function calOf(tag){return D?.cal?.find(x=>x.tag===bare(tag))}
+/* 分娩までの日数：カレンダーの分娩予定日から。無ければ配置図の数字（あと○日） */
+function daysTo(c){const k=calOf(c.tag);const base=D.base||todayISO();
+ if(k?.real)return{d:dd(k.real,base),done:true};
+ if(k?.due)return{d:dd(k.due,base),done:dd(k.due,base)<0};
+ if(c.d!=null&&c.d<20000)return{d:c.d,done:c.d<0};if(c.d>=20000)return{d:dd(xd(c.d),base),done:false};return null}
+function klass(x){if(!x)return'';if(x.done)return'kd';const d=x.d;return d<=7?'k7':d<=14?'k14':d<=30?'k30':d<=60?'k60':''}
+
+/* ---------- 画面 ---------- */
+function setNav(r){for(const a of document.querySelectorAll('#nav a'))a.classList.toggle('on',a.dataset.r===r)}
+function render(){const h=(location.hash||'#home').slice(1);const [r,arg]=h.split('/');
+ const R={home,map,tank,calv,data}[r]||home;setNav(R===home?'home':r);
+ $('#sub').textContent=D?`基準日 ${md(D.base)}・${(D.file.match(/v\d+_\d+/)||[D.file])[0]}`:'まだ読んでいません';
+ if(!D&&R!==data){$('#app').innerHTML=welcome();bindData();return}
+ $('#app').innerHTML=R(decodeURIComponent(arg||''));R.bind&&R.bind(decodeURIComponent(arg||''));window.scrollTo(0,0)}
+window.addEventListener('hashchange',render);
+
+function welcome(){return`<h2>はじめに</h2><div class="card"><p style="margin-top:0">牛舎マップの正本（<b>.xlsx</b>）を選ぶと、配置図・タンク・分娩予定をスマホで見られます。Excelは書きかえません。</p>
+ <button class="btn big pri" id="pick">📂 牛舎マップを選ぶ（.xlsx）</button>
+ <p class="note">パソコンで保存した正本を、Googleドライブ（またはメール）でスマホに送っておき、ここで選びます。読んだ中身はこのスマホの中だけに残ります。</p></div>`}
+
+function home(){const t=D.today||todayISO();let h='';
+ const al=[];const ts=D.tanks.seishi;
+ if(ts)for(const r of ts.rows.filter(r=>r.day>=t).slice(0,4))for(const [k,nm] of [['e','東'],['w','西']])if(r[k].j&&r[k].j!=='OK')al.push(`成雌 ${nm}：${md(r.day)}の納品前 <b>${esc(r[k].j)}</b>（${kg(r[k].pre)}kg）`);
+ const tg=D.tanks.sogo;if(tg&&tg.judge&&!/OK|不要/.test(tg.judge))al.push(`総合：<b>${esc(tg.judge)}</b>（なくなる日 ${md(tg.empty)}）`);
+ const soon=D.cal.filter(c=>!c.real&&c.due&&dd(c.due,t)>=0&&dd(c.due,t)<=7).sort((a,b)=>a.due<b.due?-1:1);
+ h+=`<h2>今日 ${md(t)}</h2>`;
+ h+=al.length?`<div class="list">${al.map(a=>`<div class="alert">${a}</div>`).join('')}</div>`:`<div class="okbar">タンクの判定はすべてOK</div>`;
+ if(D.next){const n=D.next;h+=`<h2>次の注文（締切が近い順）</h2><div class="tw"><table><tr><th>品目</th>${n.dl.map((d,i)=>`<th>締切 ${md0(d)}<br>納品 ${md0(n.day[i])}</th>`).join('')}</tr>
+  ${n.items.map(it=>`<tr><td>${esc(it.name.replace(/（バラ）|（紙袋20kg）/,m=>m==='（紙袋20kg）'?'袋':''))}</td>${it.q.map((q,i)=>`<td class="${it.k[i]==='確定'?'fix':''}">${q?kg(q)+' '+esc(it.unit):'<span class="small">0</span>'}${it.k[i]==='確定'?' ✓':''}</td>`).join('')}</tr>`).join('')}</table></div>
+  <p class="note">✓＝確定（発注済みの量）。ほかは計算した量。締切の日の朝までに頼む。</p>`}
+ h+=`<h2>7日以内の分娩 <span class="small">${soon.length}頭</span></h2>`;
+ h+=soon.length?`<div class="list">${soon.map(calRow).join('')}</div>`:`<p class="empty">7日以内の分娩予定はありません。次は ${(()=>{const x=D.cal.filter(c=>c.due&&c.due>=t).sort((a,b)=>a.due<b.due?-1:1)[0];return x?md(x.due)+'（'+esc(x.tag)+'）':'—'})()}。</p>`;
+ const tk=D.teiki.filter(x=>x.st&&x.st!=='OK');
+ if(tk.length)h+=`<h2>定期発注品で気をつける物</h2><div class="list">${tk.map(x=>`<div class="crow" style="cursor:default"><div class="t"><b style="font-size:15px">${esc(x.name)}</b><span>いつもの量 ${x.q??''}${esc(x.unit)}・前回 ${md0(x.last)}${x.stock!=null?'・在庫 '+x.stock:''}</span></div><span class="st ${x.st==='在庫0'?'ng':'wa'}">${esc(x.st)}</span></div>`).join('')}</div>`;
+ h+=`<p class="note" style="margin-top:20px">${esc(D.file)} を ${new Date(D.read).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} に読みました。正本を直したら「読む」から選び直してください。</p>`;
+ return h}
+home.bind=()=>bindCows();
+
+function cowBtn(c,hit){const x=daysTo(c);const first=/^初/.test(c.tag);const pg=c.ng;
+ const lbl=x?(x.done?'済':x.d):'';
+ return`<button class="cow ${klass(x)} ${hit?'hit':''}" data-t="${esc(bare(c.tag))}"><span class="tg">${first?`<i>${c.tag.startsWith('初?')?'初?':'初'}</i>`:''}${esc(bare(c.tag))}${c.pl?`<span class="pl">${esc(c.pl)}</span>`:''}</span>${pg?`<span class="pg ${/未|±/.test(pg)?'bad':''}">${esc(pg)}</span>`:''}${lbl!==''?`<span class="dd">${lbl}</span>`:''}</button>`}
+
+function map(arg){const names=Object.keys(D.maps);const cur=names.includes(arg)?arg:names[0];const q=(sessionStorage.getItem('q')||'').toUpperCase();
+ let h=`<div class="chips">${names.map(n=>`<a href="#map/${encodeURIComponent(n)}" class="${n===cur?'on':''}">${esc(n.replace('牛舎',''))||esc(n)}</a>`).join('')}</div>
+ <input id="q" placeholder="耳標で探す（例：502N）" value="${esc(q)}" autocomplete="off" inputmode="text">
+ <div id="qr"></div>
+ <div class="legend"><span><i style="background:var(--d7)"></i>≦7日</span><span><i style="background:var(--d14)"></i>監視中（14日前から）</span><span><i style="background:var(--d30)"></i>≦30日</span><span><i style="background:var(--d60)"></i>≦60日</span><span><i style="background:var(--dn)"></i>分娩済</span><span>数字＝分娩まであと○日</span></div>`;
+ if(cur==='成雌牛舎'&&D.seishi)h+=`<p class="small" style="margin:4px 0">1日のベストクイーン：東 <b>${D.seishi.e}</b>kg・西 <b>${D.seishi.w}</b>kg（基準日の量。牛舎内は含まない）</p>`;
+ for(const s of D.maps[cur]){h+=`<div class="sec">${esc(s.title)}${s.note?`<small>${esc(s.note)}</small>`:''}</div><div class="rooms">`;
+  for(const r of s.rooms){h+=`<div class="room ${r.cows.length?'':'empty0'}"><div class="rh"><b>${esc(r.name)}</b><span>${r.n??r.cows.length}頭${r.kg?`・${Math.round(r.kg*10)/10}kg/日`:''}</span></div>
+   ${r.cows.length?`<div class="cows">${r.cows.map(c=>cowBtn(c,q&&bare(c.tag).toUpperCase().includes(q))).join('')}</div>`:''}</div>`}
+  h+='</div>'}
+ return h}
+map.bind=cur=>{const q=$('#q');const go=()=>{const v=q.value.trim().toUpperCase();sessionStorage.setItem('q',v);
+  const I=cowIndex();const hits=v?Object.values(I).filter(c=>bare(c.tag).toUpperCase().includes(v)).slice(0,8):[];
+  $('#qr').innerHTML=hits.length?`<div class="list" style="margin:8px 0">${hits.map(c=>`<a class="crow" href="#map/${encodeURIComponent(c.sheet)}" data-t="${esc(bare(c.tag))}" style="text-decoration:none"><div class="t"><b>${esc(bare(c.tag))}</b><span>${esc(c.sheet)}・${esc(c.room)}</span></div>›</a>`).join('')}</div>`:(v?'<p class="small">見つかりません（台帳の居場所が空の牛は、配置図に出ません）</p>':'');
+  for(const b of document.querySelectorAll('.cow'))b.classList.toggle('hit',!!v&&b.dataset.t.toUpperCase().includes(v));
+  const f=document.querySelector('.cow.hit');if(f&&v.length>=3)f.scrollIntoView({block:'center',behavior:'smooth'})};
+ q.oninput=go;go();bindCows()};
+
+function bindCows(){for(const b of document.querySelectorAll('[data-t]'))if(b.tagName==='BUTTON')b.onclick=()=>cowCard(b.dataset.t)}
+function cowCard(tag){const I=cowIndex();const c=I[tag];const k=calOf(tag);const x=c?daysTo(c):(k?.due?{d:dd(k.due,D.base),done:false}:null);
+ const m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<div class="card"><div style="display:flex;align-items:center;gap:10px"><h3 style="font-size:26px;margin:0;flex:1">${esc(tag)}</h3><button class="btn" id="cx">閉じる</button></div>
+ <dl class="kv">
+ <dt>いる所</dt><dd>${c?esc(c.sheet)+'・'+esc(c.room):'<span class="small">配置図にいない</span>'}</dd>
+ ${c&&/^初/.test(c.tag)?`<dt>産次</dt><dd>${c.tag.startsWith('初?')?'初産？（不明）':'初産'}</dd>`:''}
+ <dt>妊鑑</dt><dd>${esc(k?.ng||c?.ng||'—')}</dd>
+ ${k?.ai?`<dt>AI日（妊娠データ）</dt><dd>${md(k.ai)}</dd>`:''}
+ <dt>分娩予定</dt><dd>${k?.due?md(k.due):'—'}${x&&!x.done?`　あと<b>${x.d}</b>日`:''}${k?.real?`<br>分娩済 ${md(k.real)}`:''}</dd>
+ ${k?.wa?'<dt>子牛</dt><dd>黒毛</dd>':''}
+ <dt>プラン・量</dt><dd>${esc(c?.pl||k?.plan||'—')}${k?.velos&&k.velos!==k.plan?`<span class="small">（Velosの登録 ${esc(k.velos)}）</span>`:''}</dd>
+ ${k?.tank?`<dt>タンク</dt><dd>${esc(k.tank)}</dd>`:''}
+ ${k?.stop?`<dt>給与停止</dt><dd>${md(k.stop)}</dd>`:''}
+ </dl><p class="note">牛舎マップ ${esc(D.file)} の値。直すときはExcelの台帳・妊娠データで。</p></div>`;
+ m.onclick=e=>{if(e.target===m||e.target.id==='cx')m.remove()};document.body.append(m)}
+
+function gauge(v,cap,safe){if(v==null||!cap)return'';const p=Math.max(0,Math.min(100,v/cap*100));return`<div class="gauge"><i class="${safe&&v<safe?'lo':''}" style="width:${p}%"></i></div>`}
+function jst(j){if(!j)return'';return`<span class="st ${j==='OK'?'ok':/開始前|予定なし/.test(j)?'no':/欠品|あふれ/.test(j)?'ng':'wa'}">${esc(j)}</span>`}
+function tankTable(rows,t,lab){const fut=rows.filter(r=>r.day>=t).slice(0,8);
+ return`<div class="two" style="margin-top:8px">${['e','w'].map((k,i)=>`<div class="tw"><table><tr><th>${lab[i]} 納品日</th><th>締切</th><th>納品前</th><th>発注</th><th>判定</th></tr>
+ ${fut.map(r=>`<tr><td>${md0(r.day)}</td><td>${md0(r.dl)}${r.dl&&r.dl<t?' <span class="small">済</span>':''}</td><td>${kg(r[k].pre)}</td><td class="${r[k].fix!=null?'fix':''}">${r.on===0?'—':kg(r[k].amt)}${r[k].fix!=null?' ✓':''}</td><td>${jst(r[k].j)}</td></tr>`).join('')}</table></div>`).join('')}</div>`}
+function tank(){const t=D.today||todayISO();let h='';const s=D.tanks.seishi;
+ if(s){const r0=s.rows.find(r=>r.day>=t);
+  h+=`<h2>成雌牛舎（ベストクイーン）</h2><div class="two">
+  ${[['e','東（1番）A・B房',D.seishi?.e],['w','西（2番）C・D房',D.seishi?.w]].map(([k,nm,use])=>`<div class="card"><h3>${nm}</h3>
+   <div class="big">${kg(s[k])}<small> kg（${md0(s.meas)}の朝に測った値）</small></div>${gauge(s[k],s.cap,s.safe)}
+   <div class="small">1日 約${use??'—'}kg${r0?`・次の納品 ${md(r0.day)} の前に <b>${kg(r0[k].pre)}kg</b>`:''}</div></div>`).join('')}</div>
+  <p class="note">上限 ${kg(s.cap)}kg・安全在庫 ${kg(s.safe)}kg。✓＝確定発注量。</p>${tankTable(s.rows,t,['東','西'])}`}
+ const g=D.tanks.sogo;
+ if(g){h+=`<h2>総合タンク（配合・明治）</h2><div class="card"><div class="big">${kg(g.now)}<small> kg（基準日の見込み）</small></div>${gauge(g.now,g.cap,g.safe)}
+  <dl class="kv"><dt>1日の量</dt><dd>${g.use}kg（${g.n}頭）</dd><dt>もつ日数</dt><dd>${g.days}日（なくなる日 ${md(g.empty)}）</dd><dt>安全在庫を切る日</dt><dd>${md(g.safeDay)}</dd><dt>判定</dt><dd>${jst(g.judge)}</dd><dt>測った値</dt><dd>${kg(g.val)}kg（${md0(g.meas)}）</dd></dl></div>
+  ${g.rows.length?`<div class="tw" style="margin-top:8px"><table><tr><th>納品日</th><th>締切</th><th>納品前</th><th>発注</th><th>納品後</th><th>判定</th></tr>${g.rows.map(r=>`<tr class="${r.day<t?'past':''}"><td>${md0(r.day)}</td><td>${md0(r.dl)}</td><td>${kg(r.pre)}</td><td class="${r.fix!=null?'fix':''}">${kg(r.amt)}${r.fix!=null?' ✓':''}</td><td>${kg(r.post)}</td><td>${jst(r.j)}</td></tr>`).join('')}</table></div>`:''}`}
+ const i=D.tanks.ikusei;
+ if(i){h+=`<h2>育成牛舎（北の匠・5t型2基）</h2><p class="small" style="margin:0 0 6px">使用開始 ${md(i.start)}・${esc(i.state)}　1日：①${i.e1??0}kg・②${i.w1??0}kg</p>${tankTable(i.rows,t,['①','②'])}`}
+ h+=`<p class="note">残量を測ったら、Excelの「タンク別の発注」C4〜C6（成雌）・「総合タンク」C4〜C5に入れる（昼に測った値は、その日の朝の値に直してから）。</p>`;
+ return h}
+
+function calRow(c){const I=cowIndex();const w=I[c.tag];const t=D.today||todayISO();const d=c.due?dd(c.due,t):null;
+ return`<button class="crow" data-t="${esc(c.tag)}"><div class="t"><b>${esc(c.tag)}</b>${c.wa?' <span class="st wa">黒毛子</span>':''}<span>${w?esc(w.room):(c.room?esc(c.room)+'房':'')}・${esc(c.ng)}・プラン ${esc(c.plan||'—')}</span></div><span class="st ${d<=7?'ng':d<=14?'wa':'no'}">${d===0?'今日':d<0?(-d)+'日過ぎ':'あと'+d+'日'}</span></button>`}
+function calv(arg){const t=D.today||todayISO();const span=+arg||60;
+ const all=D.cal.filter(c=>c.due&&!c.real).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:a.tag<b.tag?-1:1);
+ const ls=all.filter(c=>dd(c.due,t)>=-3&&dd(c.due,t)<=span);
+ /* 日ごとの頭数（今日から90日） */
+ const N=90,cnt=Array(N).fill(0);for(const c of all){const k=dd(c.due,t);if(k>=0&&k<N)cnt[k]++}
+ const mx=Math.max(1,...cnt);let pk=0,pkd=0;cnt.forEach((v,k)=>{if(v>pk){pk=v;pkd=k}});
+ const wk=[];for(let k=0;k<N;k+=7)wk.push(cnt.slice(k,k+7).reduce((a,b)=>a+b,0));
+ const dt=k=>{const d=new Date(t+'T00:00:00');d.setDate(d.getDate()+k);return d};
+ let h=`<h2>分娩予定 <span class="small">まだ産んでいない ${all.length}頭</span></h2>
+ <div class="card"><div class="small">これから90日の1日ごとの頭数（いちばん多い日：<b>${dt(pkd).getMonth()+1}/${dt(pkd).getDate()}（${WD[dt(pkd).getDay()]}）</b> ${pk}頭）</div>
+ <div class="bars">${cnt.map((v,k)=>`<div class="${v===pk&&v>0?'pk':[0,6].includes(dt(k).getDay())?'we':''}" style="height:${v/mx*100}%" title="${v}"></div>`).join('')}</div>
+ <div class="bax"><span>今日</span><span>${dt(30).getMonth()+1}/${dt(30).getDate()}</span><span>${dt(60).getMonth()+1}/${dt(60).getDate()}</span><span>${dt(89).getMonth()+1}/${dt(89).getDate()}</span></div>
+ <p class="note">週ごと：${wk.map((v,i)=>`${dt(i*7).getMonth()+1}/${dt(i*7).getDate()}〜 ${v}頭`).join('　')}</p></div>
+ <div class="chips" style="margin-top:10px">${[[14,'2週間'],[30,'30日'],[60,'60日'],[400,'全部']].map(([v,l])=>`<a href="#calv/${v}" class="${v===span?'on':''}">${l}</a>`).join('')}</div>`;
+ const byDay={};for(const c of ls)(byDay[c.due]??=[]).push(c);
+ h+=Object.keys(byDay).length?Object.entries(byDay).map(([d,cs])=>`<div class="day"><div class="dh">${md(d)}<span class="n">${cs.length}頭</span></div><div class="list">${cs.map(calRow).join('')}</div></div>`).join(''):`<p class="empty">この期間の分娩予定はありません。</p>`;
+ h+=`<p class="note">予定日は「牛別カレンダー」と「妊娠データ貼り付け」から。産んだ牛は、妊娠データの「実際の分娩日」を入れると一覧から消えます。</p>`;
+ return h}
+calv.bind=()=>bindCows();
+
+function data(){return`<h2>牛舎マップを読む</h2><div class="card">
+ ${D?`<dl class="kv"><dt>今のファイル</dt><dd>${esc(D.file)}</dd><dt>基準日</dt><dd>${md(D.base)}</dd><dt>居場所</dt><dd>${esc(D.loc||'')}</dd><dt>読んだ日時</dt><dd>${new Date(D.read).toLocaleString('ja-JP')}</dd></dl>`:''}
+ <button class="btn big pri" id="pick">📂 牛舎マップを選ぶ（.xlsx）</button>
+ <p class="note">正本（01_牛舎マップ_R8_v15_○○【正本・ロックなし】.xlsx）を選びます。Excelで最後に保存したときの値を出すので、パソコンで直したら保存してから送ってください。</p></div>
+ <h2>スマホにファイルを送るには</h2><div class="card small" style="color:var(--ink)">
+ <ol style="margin:0;padding-left:1.3em"><li>パソコンで正本を保存する。</li><li>Googleドライブの決めたフォルダ（例：牛舎マップ）に入れる（またはメールで自分あてに送る）。</li><li>スマホでこの画面の「牛舎マップを選ぶ」→ ドライブ（またはダウンロード）から選ぶ。</li></ol></div>
+ ${D?`<h2>消す</h2><button class="btn warn" id="clr">このスマホから読んだ中身を消す</button>`:''}
+ <p class="note" style="margin-top:20px">牛舎マップ（スマホ版）v1。見るだけ。数字の計算はExcelの正本が元。</p>`}
+data.bind=()=>bindData();
+function bindData(){const p=$('#pick');if(p)p.onclick=()=>{const f=$('#xf');f.value='';f.onchange=async()=>{const fl=f.files[0];if(!fl)return;toast('読んでいます…');try{await importXlsx(fl)}catch(e){alert('読めませんでした：'+e.message)}};f.click()};
+ const c=$('#clr');if(c)c.onclick=()=>{if(confirm('読んだ中身を消しますか？（Excelは消えません）')){localStorage.removeItem(KEY);D=null;render()}}}
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();
+</script></body></html>
