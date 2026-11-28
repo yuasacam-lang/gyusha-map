@@ -20,6 +20,7 @@ header{background:var(--head);color:#f3efe6;padding:12px max(4vw,14px)}
 .hrow{display:flex;align-items:center;gap:10px;max-width:900px;margin:0 auto}
 .hrow h1{font:800 20px/1.15 "M PLUS 1p",sans-serif;margin:0;flex:1}
 .hl{color:#f3efe6;text-decoration:none;font:700 14px/1 "Noto Sans JP",sans-serif;padding:10px 12px;border:1px solid #4a443b;border-radius:20px;flex:none}
+.hrow .hl{padding:9px 9px;font-size:13px}
 .hrow h1 small{display:block;font:500 13px/1.3 "Noto Sans JP",sans-serif;color:#cfc8ba}
 nav.bot{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--head);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 nav.bot a{flex:1;text-align:center;color:#cfc8ba;text-decoration:none;font:700 13px/1.2 "Noto Sans JP",sans-serif;padding:8px 2px;border-radius:10px}
@@ -81,6 +82,7 @@ tr.past td{color:var(--mute)}
 td.fix{font-weight:800}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:15px;margin:6px 0}
+.zl{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--tk);color:var(--tki);font-size:14px}.zl b{font-size:16px}.zl .small{color:inherit;opacity:.85}
 .kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:700}
 /* 分娩 */
 .bars{display:flex;align-items:flex-end;gap:2px;height:90px;padding:4px 2px 0;border-bottom:1px solid var(--line)}
@@ -98,14 +100,14 @@ td.fix{font-weight:800}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#23201b;color:#f3efe6;padding:12px 18px;border-radius:24px;z-index:60;font-weight:700;box-shadow:0 4px 16px rgb(0 0 0/.3)}
 @media (max-width:420px){.rooms{grid-template-columns:1fr}.two{grid-template-columns:1fr}}
 </style></head><body>
-<header><div class="hrow"><h1>牛舎マップ<small id="sub">まだ読んでいません</small></h1><a class="hl" href="../daicho/">📒 台帳</a></div></header>
+<header><div class="hrow"><h1>牛舎マップ<small id="sub">まだ読んでいません</small></h1><a class="hl" href="../daicho/">📒 台帳</a><a class="hl" href="../zaiko/">📦 在庫</a></div></header>
 <main id="app"></main>
 <nav class="bot" id="nav">
  <a href="#home" data-r="home"><b>🏠</b>今日</a>
  <a href="#map" data-r="map"><b>🐄</b>配置図</a>
  <a href="#tank" data-r="tank"><b>🛢️</b>タンク</a>
  <a href="#calv" data-r="calv"><b>🍼</b>分娩</a>
- <a href="#data" data-r="data"><b>📂</b>読む</a>
+ <a href="#data" data-r="data"><b>📂</b>データ</a>
 </nav>
 <input type="file" id="xf" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
 <script>
@@ -307,19 +309,28 @@ function jst(j){if(!j)return'';return`<span class="st ${j==='OK'?'ok':/開始前
 function tankTable(rows,t,lab){const fut=rows.filter(r=>r.day>=t).slice(0,8);
  return`<div class="two" style="margin-top:8px">${['e','w'].map((k,i)=>`<div class="tw"><table><tr><th>${lab[i]} 納品日</th><th>締切</th><th>納品前</th><th>発注</th><th>判定</th></tr>
  ${fut.map(r=>`<tr><td>${md0(r.day)}</td><td>${md0(r.dl)}${r.dl&&r.dl<t?' <span class="small">済</span>':''}</td><td>${kg(r[k].pre)}</td><td class="${r[k].fix!=null?'fix':''}">${r.on===0?'—':kg(r[k].amt)}${r[k].fix!=null?' ✓':''}</td><td>${jst(r[k].j)}</td></tr>`).join('')}</table></div>`).join('')}</div>`}
+/* 在庫チェック（zaiko-v1、同じ住所）でいちばん新しく測ったタンクの値。読むだけ */
+function zk(){try{return JSON.parse(localStorage.getItem('zaiko-v1')||'null')}catch(e){return null}}
+function zLast(id){const z=zk();if(!z?.checks)return null;let b=null;for(const c of z.checks)if(c.item===id&&c.val!=null&&(!b||c.at>b.at))b=c;return b}
+function zLine(id,est){const l=zLast(id);if(!l)return`<div class="small" style="margin-top:4px">在庫アプリ：まだ測っていない</div>`;const d=new Date(l.at);
+ const ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const e=est?est(ds):null;
+ return`<div class="zl">📦 在庫アプリで測った値 <b>${kg(l.val)}kg</b>（${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}${l.who?'・'+esc(l.who):''}）${e!=null?`<br><span class="small">Excelの見込み（その日の朝）約${kg(e)}kg → 差 ${l.val-e>=0?'＋':'−'}${kg(Math.abs(l.val-e))}kg</span>`:''}</div>`}
+/* Excelの見込み：測った値 −1日量×日数 ＋その間の納品。おおよそ */
+function estSeishi(k){const s=D.tanks.seishi,use=k==='e'?D.seishi?.e:D.seishi?.w;if(!s||use==null)return null;
+ return ds=>{if(ds<s.meas)return null;let v=s[k]-use*dd(ds,s.meas);for(const r of s.rows)if(r.day>s.meas&&r.day<=ds&&r.on!==0)v+=r[k].amt||0;return Math.round(v)}}
 function tank(){const t=D.today||todayISO();let h='';const s=D.tanks.seishi;
  if(s){const r0=s.rows.find(r=>r.day>=t);
   h+=`<h2>成雌牛舎（ベストクイーン）</h2><div class="two">
   ${[['e','東（1番）A・B房',D.seishi?.e],['w','西（2番）C・D房',D.seishi?.w]].map(([k,nm,use])=>`<div class="card"><h3>${nm}</h3>
    <div class="big">${kg(s[k])}<small> kg（${md0(s.meas)}の朝に測った値）</small></div>${gauge(s[k],s.cap,s.safe)}
-   <div class="small">1日 約${use??'—'}kg${r0?`・次の納品 ${md(r0.day)} の前に <b>${kg(r0[k].pre)}kg</b>`:''}</div></div>`).join('')}</div>
+   <div class="small">1日 約${use??'—'}kg${r0?`・次の納品 ${md(r0.day)} の前に <b>${kg(r0[k].pre)}kg</b>`:''}</div>${zLine(k==='e'?'s1':'s2',estSeishi(k))}</div>`).join('')}</div>
   <p class="note">上限 ${kg(s.cap)}kg・安全在庫 ${kg(s.safe)}kg。✓＝確定発注量。</p>${tankTable(s.rows,t,['東','西'])}`}
  const g=D.tanks.sogo;
  if(g){h+=`<h2>総合タンク（配合・明治）</h2><div class="card"><div class="big">${kg(g.now)}<small> kg（基準日の見込み）</small></div>${gauge(g.now,g.cap,g.safe)}
-  <dl class="kv"><dt>1日の量</dt><dd>${g.use}kg（${g.n}頭）</dd><dt>もつ日数</dt><dd>${g.days}日（なくなる日 ${md(g.empty)}）</dd><dt>安全在庫を切る日</dt><dd>${md(g.safeDay)}</dd><dt>判定</dt><dd>${jst(g.judge)}</dd><dt>測った値</dt><dd>${kg(g.val)}kg（${md0(g.meas)}）</dd></dl></div>
+  <dl class="kv"><dt>1日の量</dt><dd>${g.use}kg（${g.n}頭）</dd><dt>もつ日数</dt><dd>${g.days}日（なくなる日 ${md(g.empty)}）</dd><dt>安全在庫を切る日</dt><dd>${md(g.safeDay)}</dd><dt>判定</dt><dd>${jst(g.judge)}</dd><dt>測った値</dt><dd>${kg(g.val)}kg（${md0(g.meas)}）</dd></dl>${zLine('sg',ds=>ds<g.meas?null:Math.round(g.val-g.use*dd(ds,g.meas)+g.rows.filter(r=>r.day>g.meas&&r.day<=ds).reduce((a,r)=>a+(r.amt||0),0)))}</div>
   ${g.rows.length?`<div class="tw" style="margin-top:8px"><table><tr><th>納品日</th><th>締切</th><th>納品前</th><th>発注</th><th>納品後</th><th>判定</th></tr>${g.rows.map(r=>`<tr class="${r.day<t?'past':''}"><td>${md0(r.day)}</td><td>${md0(r.dl)}</td><td>${kg(r.pre)}</td><td class="${r.fix!=null?'fix':''}">${kg(r.amt)}${r.fix!=null?' ✓':''}</td><td>${kg(r.post)}</td><td>${jst(r.j)}</td></tr>`).join('')}</table></div>`:''}`}
  const i=D.tanks.ikusei;
- if(i){h+=`<h2>育成牛舎（北の匠・5t型2基）</h2><p class="small" style="margin:0 0 6px">使用開始 ${md(i.start)}・${esc(i.state)}　1日：①${i.e1??0}kg・②${i.w1??0}kg</p>${tankTable(i.rows,t,['①','②'])}`}
+ if(i){h+=`<h2>育成牛舎（北の匠・5t型2基）</h2><p class="small" style="margin:0 0 6px">使用開始 ${md(i.start)}・${esc(i.state)}　1日：①${i.e1??0}kg・②${i.w1??0}kg</p>${['i1','i2'].map(id=>zLast(id)?zLine(id):'').join('')}${tankTable(i.rows,t,['①','②'])}`}
  h+=`<p class="note">残量を測ったら、Excelの「タンク別の発注」C4〜C6（成雌）・「総合タンク」C4〜C5に入れる（昼に測った値は、その日の朝の値に直してから）。</p>`;
  return h}
 
@@ -345,15 +356,41 @@ function calv(arg){const t=D.today||todayISO();const span=+arg||60;
  return h}
 calv.bind=()=>bindCows();
 
-function data(){return`<h2>牛舎マップを読む</h2><div class="card">
+function data(){return`<h2>📤 まとめて送る（在庫＋台帳）</h2><div class="card">
+ <p style="margin-top:0">在庫アプリの在庫・タンクの残量と、ポケット台帳の記録を、2つのファイルにして一度に送ります。Googleドライブの「在庫アプリ」フォルダに保存すると、パソコンの牛舎マップで「データ」→「すべて更新」で入ります。</p>
+ <div id="exsum" class="small">数えています…</div>
+ <div class="btns" style="margin-top:8px"><button class="btn big pri" id="ex">📤 まとめて送る</button></div>
+ <p class="note">ファイル名：zaiko-stock-日時.csv（今までと同じ形）と daicho-kiroku-日時.csv。送れない機種ではスマホに保存します。</p></div>
+ <h2>牛舎マップを読む</h2><div class="card">
  ${D?`<dl class="kv"><dt>今のファイル</dt><dd>${esc(D.file)}</dd><dt>基準日</dt><dd>${md(D.base)}</dd><dt>居場所</dt><dd>${esc(D.loc||'')}</dd><dt>読んだ日時</dt><dd>${new Date(D.read).toLocaleString('ja-JP')}</dd></dl>`:''}
  <button class="btn big pri" id="pick">📂 牛舎マップを選ぶ（.xlsx）</button>
  <p class="note">正本（01_牛舎マップ_R8_v15_○○【正本・ロックなし】.xlsx）を選びます。Excelで最後に保存したときの値を出すので、パソコンで直したら保存してから送ってください。</p></div>
  <h2>スマホにファイルを送るには</h2><div class="card small" style="color:var(--ink)">
  <ol style="margin:0;padding-left:1.3em"><li>パソコンで正本を保存する。</li><li>Googleドライブの決めたフォルダ（例：牛舎マップ）に入れる（またはメールで自分あてに送る）。</li><li>スマホでこの画面の「牛舎マップを選ぶ」→ ドライブ（またはダウンロード）から選ぶ。</li></ol></div>
  ${D?`<h2>消す</h2><button class="btn warn" id="clr">このスマホから読んだ中身を消す</button>`:''}
- <p class="note" style="margin-top:20px">牛舎マップ（スマホ版）v2（台帳とつながる）。見るだけ。数字の計算はExcelの正本が元。</p>`}
-data.bind=()=>bindData();
+ <p class="note" style="margin-top:20px">牛舎マップ（スマホ版）v3（台帳・在庫とつながる、まとめて送る）。見るだけ。数字の計算はExcelの正本が元。</p>`}
+data.bind=()=>{bindData();exSummary();$('#ex').onclick=exportAll};
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`};
+function csv(rows){return'\ufeff'+rows.map(r=>r.map(v=>{v=String(v??'');return/[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\r\n')}
+function dbk(){try{return JSON.parse(localStorage.getItem('pocket-daicho-v1')||'null')}catch(e){return null}}
+/* 台帳の記録（全部）。1行目は見出し。牛舎マップの「台帳アプリ貼り付け」と同じ並び */
+const DK=['id','tag','date','type','calf','cond','barn','pen','memo','by','src'];
+function daichoRows(){const b=dbk();const R=[['記録ID','耳標','日付','種類','子牛','状態','牛舎','房','メモ','記録者','元','そのほか']];if(!b?.events)return R;
+ for(const e of b.events.slice().sort((x,y)=>(x.date||'').localeCompare(y.date||''))){const o=Object.entries(e).filter(([k,v])=>!DK.includes(k)&&v!==''&&v!=null&&typeof v!=='object').map(([k,v])=>k+'='+v).join(' ');
+  R.push([e.id,e.tag,e.date,e.type,e.calf||'',e.cond||'',e.barn||'',e.pen||'',e.memo||'',e.by||'',e.src||'アプリ',o])}
+ return R}
+/* 在庫のCSVは在庫アプリ自身の組み立て（stockRows）を使う：同じ住所の在庫アプリを裏で開いて呼ぶ */
+function stockRowsFromZaiko(){return new Promise((ok,ng)=>{const f=document.createElement('iframe');f.style.display='none';f.src='../zaiko/?embed='+Date.now();
+ const to=setTimeout(()=>{f.remove();ng(new Error('在庫アプリが開けませんでした'))},15000);
+ f.onload=()=>{try{const w=f.contentWindow;const r=w.stockRows();clearTimeout(to);f.remove();ok(r)}catch(e){clearTimeout(to);f.remove();ng(e)}};document.body.append(f)})}
+function exSummary(){const z=zk(),b=dbk();const n=z?.items?z.items.filter(i=>i.active).length:0;const tk=['s1','s2','sg','i1','i2'].map(zLast).filter(Boolean).length;
+ $('#exsum').innerHTML=`在庫アプリ：品目 <b>${n}</b>（タンクの測定あり ${tk}基）${z?'':'<span class="red">　まだ使っていません</span>'}<br>ポケット台帳：記録 <b>${b?.events?.length||0}</b>件${b?'':'<span class="red">　まだ使っていません</span>'}`}
+async function exportAll(){const st=stamp();const files=[];
+ try{if(zk()){const r=await stockRowsFromZaiko();files.push(new File([csv(r)],`zaiko-stock-${st}.csv`,{type:'text/csv'}))}}catch(e){alert('在庫のCSVを作れませんでした：'+e.message+'\n在庫アプリを一度開いてから、もう一度押してください。')}
+ if(dbk())files.push(new File([csv(daichoRows())],`daicho-kiroku-${st}.csv`,{type:'text/csv'}));
+ if(!files.length){alert('送るデータがありません（在庫アプリ・台帳をまだ使っていない）');return}
+ if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files,title:'牛舎のデータ '+st});return}catch(e){if(e.name==='AbortError')return}}
+ for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}toast('スマホに保存しました')}
 function bindData(){const p=$('#pick');if(p)p.onclick=()=>{const f=$('#xf');f.value='';f.onchange=async()=>{const fl=f.files[0];if(!fl)return;toast('読んでいます…');try{await importXlsx(fl)}catch(e){alert('読めませんでした：'+e.message)}};f.click()};
  const c=$('#clr');if(c)c.onclick=()=>{if(confirm('読んだ中身を消しますか？（Excelは消えません）')){localStorage.removeItem(KEY);D=null;render()}}}
 
