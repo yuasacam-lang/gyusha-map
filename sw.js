@@ -1,4 +1,4 @@
-// オフライン用：アプリの画面をスマホに保存しておき、電波がなくても開けるようにする
+// オフライン用（在庫・台帳・マップを1つにまとめた版）：アプリの画面をスマホに保存しておき、電波がなくても開けるようにする
 const C='gyusha-map-v5';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting()});
