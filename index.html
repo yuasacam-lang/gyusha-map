@@ -129,6 +129,37 @@ td.fix{font-weight:800}
 .modal .card{width:min(760px,100%);border-radius:18px 18px 0 0;padding:18px 16px 30px;max-height:88vh;overflow:auto}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#23201b;color:#f3efe6;padding:12px 18px;border-radius:24px;z-index:60;font-weight:700;box-shadow:0 4px 16px rgb(0 0 0/.3)}
 @media (max-width:420px){.rooms{grid-template-columns:1fr}.two{grid-template-columns:1fr}}
+
+/* v6：配置図 1頭1行 */
+.opt{display:flex;gap:5px;align-items:center;overflow-x:auto;scrollbar-width:none;margin:5px 0}
+.opt .ol{flex:none;font-size:12px;color:var(--mute);width:3.4em}
+.oc{flex:none;font:700 14px/1 "Noto Sans JP",sans-serif;padding:9px 11px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.oc.on{background:var(--tki);color:#fff;border-color:transparent}.oc.pu.on{background:#7030a0}
+.chk{background:light-dark(#f1e6f8,#2a1d33);border:1px solid light-dark(#c9a6e0,#5b3a73);border-radius:12px;padding:8px 10px;margin:8px 0;font-size:13px;line-height:1.8}
+.chk>b{color:light-dark(#7030a0,#d6b3f0);font-size:15px}
+.chk button{font:800 16px/1 "M PLUS 1p",sans-serif;background:none;border:0;color:inherit;text-decoration:underline;padding:2px 3px;cursor:pointer}
+.chk button.p2{background:#7030a0;color:#fff;border-radius:6px;text-decoration:none;padding:3px 6px}
+.chk span{color:var(--mute)}
+.jump{display:flex;gap:5px;overflow-x:auto;position:sticky;top:50px;z-index:4;background:var(--bg);padding:4px 0 6px;scrollbar-width:none}
+.jump a{flex:none;min-width:58px;text-align:center;background:var(--head);color:#f3efe6;border-radius:10px;padding:9px 8px;font:800 15px/1 "M PLUS 1p",sans-serif;cursor:pointer}
+.jump a small{font:400 11px/1 "Noto Sans JP",sans-serif;margin-left:4px;opacity:.8}
+.rms{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:0 10px}
+.rm{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:10px 0 0;overflow:hidden;scroll-margin-top:110px}
+.rm.empty0{opacity:.55}.rm .rh{padding:9px 12px 7px}
+.gp{font-size:12px;font-weight:700;color:var(--mute);background:light-dark(#f3eee2,#24221e);padding:4px 12px;border-top:1px solid var(--line)}
+.cr{display:grid;grid-template-columns:minmax(88px,auto) 30px 1fr auto;align-items:center;gap:8px;width:100%;border:0;border-top:1px solid var(--line);background:transparent;color:inherit;font-family:inherit;text-align:left;padding:7px 12px;min-height:46px;cursor:pointer}
+.cr .tg{font:800 18px/1 "M PLUS 1p",sans-serif;white-space:nowrap}
+.cr .tg i{font-style:normal;font-size:11px;background:var(--acc);color:#fff;border-radius:4px;padding:1px 4px;margin-right:4px;vertical-align:3px}
+.cr .tg b.zan{font-size:11px;color:#0070C0;margin-right:2px}
+.cr .pg{text-align:center;font-size:16px;font-weight:800;color:var(--ok)}.cr .pg.bad{color:var(--acc)}
+.cr .dd b{font:800 19px/1 "M PLUS 1p",sans-serif}.cr .dd small{font-size:12px;color:var(--mute);margin:0 2px}
+.cr .pl{font-size:13px;color:var(--mute)}
+.cr.k7{background:var(--d7);color:#fff}.cr.k7 small,.cr.k7 .pl,.cr.k7 .pg{color:#ffe3dc}
+.cr.k14{background:var(--d14)}.cr.k30{background:var(--d30)}.cr.k60{background:var(--d60)}.cr.kd{background:var(--dn)}
+.cr.kchk{box-shadow:inset 6px 0 0 #7030a0}
+.cr.kpu{background:#7030a0;color:#fff}.cr.kpu small,.cr.kpu .pl,.cr.kpu .pg,.cr.kpu .tg b.zan{color:#eadcf5}
+.cr.dim{opacity:.28}
+.cr.hit{outline:3px solid var(--kraft);outline-offset:-3px}
 </style>
 
 <header><div class="hrow"><h1>牛舎マップ<small id="sub">まだ読んでいません</small></h1></div></header>
@@ -213,7 +244,7 @@ function parseMap(C){
    for(let rr=r+1;rr<=maxR;rr++){if(headRow(rr)||secRow(rr))break;
     for(const o of L.cows){const s=c+o;const t=at(C,s,rr);if(t==null||t==='')continue;let tag=xs(t);
      if(L.mark){tag=(xs(at(C,s-2,rr))==='残'?'残':'')+xs(at(C,s-1,rr))+tag}
-     const d=at(C,s+2,rr);room.cows.push({tag,ng:xs(at(C,s+1,rr)),d:xn(d),pl:xs(at(C,s+3,rr))})}}
+     const d=at(C,s+2,rr);room.cows.push({tag,ng:xs(at(C,s+1,rr)),d:xn(d),pl:xs(at(C,s+3,rr)),k:L.cows.indexOf(o)})}}
    sec.rooms.push(room)}}
  return out.filter(s=>s.rooms.length)}
 const bare=t=>t.replace(/^残/,'').replace(/^初\??/,'').trim();
@@ -225,6 +256,8 @@ async function importXlsx(file){
  const out={file:file.name,read:new Date().toISOString(),maps:{},cal:[],tanks:{},next:null,teiki:[]};
  for(const nm of MAPS){const C=await bk.sheet(nm);if(!C)continue;out.maps[nm]=parseMap(C);if(nm==='成雌牛舎'){out.base=xd(C.C3);out.loc=xs(C.G1).replace(/／.*$/,'').replace('居場所：','').trim();
    out.seishi={e:xn(C.F4),w:xn(C.O4),e7:xn(C.F5),w7:xn(C.O5)}}}
+ /* v6：要チェック（計算 AP：1＝Velosの注意に出た、2＝30日以内か両方＝紫）。v15_50 より前の正本には無い */
+ out.chk={};{const K2=await bk.sheet('計算');if(K2)for(let r=2;r<=601;r++){const a=xs(K2['A'+r]);const v=xn(K2['AP'+r]);if(a&&v)out.chk[a]=v}}
  /* 分娩予定：牛別カレンダー（成雌のタンクに関わる牛）＋妊娠データ貼り付け */
  const K=await bk.sheet('牛別カレンダー');const seen=new Set();
  if(K)for(let r=6;r<=600;r++){const a=xs(K['A'+r]);if(!/^\d{3}[A-Z]/.test(a))continue;
@@ -307,23 +340,56 @@ function cowBtn(c,hit){const x=daysTo(c);const zan=/^残/.test(c.tag);const t0=n
  const lbl=x?(x.done?'済':x.d):'';
  return`<button class="cow ${klass(x)} ${hit?'hit':''}" data-t="${esc(bare(c.tag))}"><span class="tg">${zan?'<b class="zan">残</b>':''}${first?`<i>${t0.startsWith('初?')?'初?':'初'}</i>`:''}${esc(bare(c.tag))}${c.pl?`<span class="pl">${esc(c.pl)}</span>`:''}</span>${pg?`<span class="pg ${/未|±/.test(pg)?'bad':''}">${esc(pg)}</span>`:''}${lbl!==''?`<span class="dd">${lbl}</span>`:''}</button>`}
 
+/* v6：配置図は1頭1行。並べ順・目立つはアプリの中で選ぶ（Excelの▼とは別。このスマホに覚える） */
+const SORTS=[['due','分娩順'],['place','置き場所'],['no','番号'],['first','初産'],['et','ET'],['plan','プラン']];
+const HLS=[['','なし'],['chk','要チェック'],['first','初産'],['et','ET'],['ng','未・±'],['d30','30日以内']];
+function lsg(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}}
+function lss(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function cowInfo(c){const x=daysTo(c);const t0=noZan(c.tag);const k=calOf(c.tag);const tag=bare(c.tag);const ng=c.ng||k?.ng||'';
+ return{c,x,tag,real:!!k?.real,first:/^初/.test(t0)?(t0.startsWith('初?')?'初?':'初'):'',zan:/^残/.test(c.tag),ng,et:/[♀♂]/.test(ng),pl:c.pl||'',chk:(D.chk||{})[tag]||0}}
+const dkey=i=>!i.x?3e5:i.real?2e5:i.x.d;
+function tagNo(t){const m=t.match(/^(\d+)([A-Z]?)/);return m?(+m[1])*100+(m[2]?m[2].charCodeAt(0):0):9e6}
+function sortCows(L,s){const f={place:i=>(i.c.k||0),due:i=>dkey(i),no:i=>tagNo(i.tag),first:i=>(i.first==='初'?0:i.first?1:2)*1e6+dkey(i),et:i=>(i.et?0:1)*1e6+dkey(i),
+  plan:i=>(({A:1,B:2,C:3})[i.pl.trim()[0]]||(i.pl?4:5))*1e6+dkey(i)}[s];
+ return f?L.map((v,n)=>[f(v),n,v]).sort((p,q)=>p[0]-q[0]||p[1]-q[1]).map(p=>p[2]):L}
+function hlHit(i,h){return!h||(h==='chk'?i.chk>0:h==='first'?!!i.first:h==='et'?i.et:h==='ng'?/未|±/.test(i.ng):h==='d30'?!!(i.x&&!i.real&&i.x.d<=30):true)}
+function grpOf(i){if(!i.x)return'分娩予定なし';if(i.real)return'分娩済';const d=i.x.d;return d<0?'予定日を過ぎた':d<=7?'7日以内':d<=14?'8〜14日（監視中）':d<=30?'15〜30日':d<=60?'31〜60日':'61日以上'}
+function dLabel(i){const x=i.x;if(!x)return'<small>—</small>';if(i.real)return'<small>分娩済</small>';if(x.d<0)return`<b>${-x.d}</b><small>日過ぎ</small>`;if(x.d===0)return'<b>今日</b>';return`<small>あと</small><b>${x.d}</b><small>日</small>`}
+function cowRow(i,hl){const cls=[i.real?'kd':klass(i.x),i.chk===2?'kpu':i.chk===1?'kchk':'',hlHit(i,hl)?'':'dim'].join(' ');
+ return`<button class="cr ${cls}" data-t="${esc(i.tag)}"><span class="tg">${i.zan?'<b class="zan">残</b>':''}${i.first?`<i>${i.first}</i>`:''}${esc(i.tag)}</span><span class="pg ${/未|±/.test(i.ng)?'bad':''}">${esc(i.ng)}</span><span class="dd">${dLabel(i)}</span><span class="pl">${esc(i.pl)}</span></button>`}
 function map(arg){const names=Object.keys(D.maps);const cur=names.includes(arg)?arg:names[0];const q=(sessionStorage.getItem('q')||'').toUpperCase();
+ const so=lsg('gm-sort','due'),hl=lsg('gm-hl','');const secs=D.maps[cur];
+ const all=[];for(const s of secs)for(const r of s.rooms)for(const c of r.cows)all.push({...cowInfo(c),room:r.name});
+ const nAll=Object.keys(D.chk||{}).length;
  let h=`<div class="chips">${names.map(n=>`<a href="#map/${encodeURIComponent(n)}" class="${n===cur?'on':''}">${esc(n.replace('牛舎',''))||esc(n)}</a>`).join('')}</div>
+ <div class="opt"><span class="ol">並べ順</span>${SORTS.map(([k,l])=>`<button class="oc ${so===k?'on':''}" data-so="${k}">${l}</button>`).join('')}</div>
+ <div class="opt"><span class="ol">目立つ</span>${HLS.map(([k,l])=>`<button class="oc ${hl===k?'on':''} ${k==='chk'?'pu':''}" data-hl="${k}">${l}${k==='chk'&&nAll?` ${nAll}`:''}</button>`).join('')}</div>
  <input id="q" placeholder="耳標で探す（例：502N）" value="${esc(q)}" autocomplete="off" inputmode="text">
- <div id="qr"></div>
- <div class="legend"><span><i style="background:var(--d7)"></i>≦7日</span><span><i style="background:var(--d14)"></i>監視中（14日前から）</span><span><i style="background:var(--d30)"></i>≦30日</span><span><i style="background:var(--d60)"></i>≦60日</span><span><i style="background:var(--dn)"></i>分娩済</span><span>数字＝分娩まであと○日</span></div>`;
+ <div id="qr"></div>`;
+ const ck=sortCows(all.filter(i=>i.chk>0),'due');
+ if(ck.length)h+=`<div class="chk"><b>要チェック ${ck.length}頭</b>（Velosの注意。紫＝分娩30日以内か両方に出た）<br>${ck.map(i=>`<button data-t="${esc(i.tag)}" class="${i.chk===2?'p2':''}">${esc(i.tag)}</button><span>${esc(i.room)}・${i.x&&!i.real?(i.x.d<0?-i.x.d+'日過ぎ':'あと'+i.x.d+'日'):'—'}</span>`).join('　')}</div>`;
+ h+=`<div class="legend"><span><i style="background:var(--d7)"></i>≦7日</span><span><i style="background:var(--d14)"></i>≦14日（監視中）</span><span><i style="background:var(--d30)"></i>≦30日</span><span><i style="background:var(--d60)"></i>≦60日</span><span><i style="background:var(--dn)"></i>分娩済</span><span><i style="background:#7030a0"></i>要チェック</span></div>`;
  if(cur==='成雌牛舎'&&D.seishi)h+=`<p class="small" style="margin:4px 0">1日のベストクイーン：東 <b>${D.seishi.e}</b>kg・西 <b>${D.seishi.w}</b>kg（基準日の量。牛舎内は含まない）</p>`;
- for(const s of D.maps[cur]){h+=`<div class="sec">${esc(s.title)}${s.note?`<small>${esc(s.note)}</small>`:''}</div><div class="rooms">`;
-  for(const r of s.rooms){h+=`<div class="room ${r.cows.length?'':'empty0'}"><div class="rh"><b>${esc(r.name)}</b><span>${r.n??r.cows.length}頭${r.kg?`・${Math.round(r.kg*10)/10}kg/日`:''}</span></div>
-   ${r.cows.length?`<div class="cows">${r.cows.map(c=>cowBtn(c,q&&bare(c.tag).toUpperCase().includes(q))).join('')}</div>`:''}</div>`}
-  h+='</div>'}
- return h}
+ let n=0;const jl=[];let body='';
+ for(const s of secs){body+=`<div class="sec">${esc(s.title)}${s.note?`<small>${esc(s.note)}</small>`:''}</div><div class="rms">`;
+  for(const r of s.rooms){const id='rm'+(n++);const L=sortCows(r.cows.map(c=>({...cowInfo(c),room:r.name})),so);
+   if(L.length)jl.push(`<a data-j="${id}">${esc(r.name.replace(/（.*$/,''))}<small>${L.length}</small></a>`);
+   body+=`<div class="rm ${L.length?'':'empty0'}" id="${id}"><div class="rh"><b>${esc(r.name)}</b><span>${r.n??L.length}頭${r.kg?`・${Math.round(r.kg*10)/10}kg/日`:''}</span></div>`;
+   let g=null;for(const i of L){if(so==='due'){const gg=grpOf(i);if(gg!==g){body+=`<div class="gp">${gg}</div>`;g=gg}}body+=cowRow(i,hl)}
+   body+='</div>'}
+  body+='</div>'}
+ if(jl.length>1)h+=`<div class="jump">${jl.join('')}</div>`;
+ return h+body}
 map.bind=cur=>{const q=$('#q');const go=()=>{const v=q.value.trim().toUpperCase();sessionStorage.setItem('q',v);
   const I=cowIndex();const hits=v?Object.values(I).filter(c=>bare(c.tag).toUpperCase().includes(v)).slice(0,8):[];
   $('#qr').innerHTML=hits.length?`<div class="list" style="margin:8px 0">${hits.map(c=>`<a class="crow" href="#map/${encodeURIComponent(c.sheet)}" data-t="${esc(bare(c.tag))}" style="text-decoration:none"><div class="t"><b>${esc(bare(c.tag))}</b><span>${esc(c.sheet)}・${esc(c.room)}</span></div>›</a>`).join('')}</div>`:(v?'<p class="small">見つかりません（台帳の居場所が空の牛は、配置図に出ません）</p>':'');
-  for(const b of document.querySelectorAll('.cow'))b.classList.toggle('hit',!!v&&b.dataset.t.toUpperCase().includes(v));
-  const f=document.querySelector('.cow.hit');if(f&&v.length>=3)f.scrollIntoView({block:'center',behavior:'smooth'})};
- q.oninput=go;go();bindCows();const op=sessionStorage.getItem('open');if(op){sessionStorage.removeItem('open');cowCard(op)}};
+  for(const b of document.querySelectorAll('.cr'))b.classList.toggle('hit',!!v&&b.dataset.t.toUpperCase().includes(v));
+  const f=document.querySelector('.cr.hit');if(f&&v.length>=3)f.scrollIntoView({block:'center',behavior:'smooth'})};
+ q.oninput=go;go();bindCows();
+ for(const b of document.querySelectorAll('[data-so]'))b.onclick=()=>{lss('gm-sort',b.dataset.so);render()};
+ for(const b of document.querySelectorAll('[data-hl]'))b.onclick=()=>{lss('gm-hl',b.dataset.hl);render()};
+ for(const a of document.querySelectorAll('[data-j]'))a.onclick=()=>document.getElementById(a.dataset.j)?.scrollIntoView({block:'start',behavior:'smooth'});
+ const op=sessionStorage.getItem('open');if(op){sessionStorage.removeItem('open');cowCard(op)}};
 
 function bindCows(){for(const b of document.querySelectorAll('[data-t]'))if(b.tagName==='BUTTON')b.onclick=()=>cowCard(b.dataset.t)}
 function cowCard(tag){const I=cowIndex();const c=I[tag];const k=calOf(tag);const x=c?daysTo(c):(k?.due?{d:dd(k.due,D.base),done:false}:null);
