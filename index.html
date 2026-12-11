@@ -21,6 +21,7 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 @media (prefers-color-scheme:dark){#frames iframe{background:#141312}}
 </style></head><body>
 <nav id="tabs" role="tablist">
+ <button role="tab" data-t="today">🏠 今日</button>
  <button role="tab" data-t="map">🐄 マップ</button>
  <button role="tab" data-t="zaiko">📦 在庫</button>
  <button role="tab" data-t="daicho">📒 台帳</button>
@@ -160,6 +161,23 @@ td.fix{font-weight:800}
 .cr.kpu{background:#7030a0;color:#fff}.cr.kpu small,.cr.kpu .pl,.cr.kpu .pg,.cr.kpu .tg b.zan{color:#eadcf5}
 .cr.dim{opacity:.28}
 .cr.hit{outline:3px solid var(--kraft);outline-offset:-3px}
+
+/* v7：今日 */
+.td3 h2 small{font:500 13px/1 "Noto Sans JP",sans-serif;color:var(--mute);margin-left:6px}
+.it{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-left:7px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;line-height:1.45}
+.it.ng{border-left-color:var(--acc)}.it.wa{border-left-color:#e0a030}.it.pu{border-left-color:#7030a0}.it.ok{border-left-color:var(--ok)}
+.it .ic{font-size:20px;line-height:1.2;flex:none;width:24px;text-align:center}
+.it .bd{flex:1}.it .sub{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.it .dn{flex:none;font:700 13px/1 "Noto Sans JP",sans-serif;padding:9px 10px;border-radius:16px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tags button{font:800 15px/1 "M PLUS 1p",sans-serif;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.tags button.p2{background:#7030a0;color:#fff;border-color:transparent}.tags small{align-self:center;color:var(--mute);font-size:12px}
+.tk{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-left:7px solid var(--line);border-radius:10px;padding:9px 12px}
+.tk.ng{border-left-color:var(--acc);background:light-dark(#fbe3de,#3a1d18)}.tk.wa{border-left-color:#e0a030}.tk.no{opacity:.7}
+.tk b{font:800 17px/1.2 "M PLUS 1p",sans-serif}.tk .dy{justify-self:end;font:800 22px/1 "M PLUS 1p",sans-serif}.tk .dy small{font:500 12px/1 "Noto Sans JP",sans-serif;margin-left:2px}
+.tk .tx{grid-column:1/-1;font-size:13px;color:var(--mute)}.tk.ng .tx{color:var(--acc);font-weight:700}
+details.addt{margin-top:10px}details.addt summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0}
+details.addt .row{display:flex;gap:6px;margin-top:6px}details.addt input[type=date]{width:9.5em;flex:none}
 </style>
 
 <header><div class="hrow"><h1>牛舎マップ<small id="sub">まだ読んでいません</small></h1></div></header>
@@ -283,6 +301,8 @@ async function importXlsx(file){
     e:{use:xn(G['F'+r]),pre:xn(G['G'+r]),calc:xn(G['I'+r]),fix:xn(G['J'+r]),amt:xn(G['K'+r]),post:xn(G['L'+r]),j:xs(G['M'+r])},
     w:{use:xn(G['N'+r]),pre:xn(G['O'+r]),calc:xn(G['Q'+r]),fix:xn(G['R'+r]),amt:xn(G['S'+r]),post:xn(G['T'+r]),j:xs(G['U'+r])},memo:xs(G['W'+r])})}
   out.tanks.ikusei={start:xd(G.C12),cap:xn(G.C16),state:xs(G.I15),e1:xn(G.I13),w1:xn(G.I14),rows}}
+ /* v7：Velos の CSV がいつの分まで入っているか */
+ {const V=await bk.sheet('Velos実績');out.velos=V?xd(V.E3):'';const Z=await bk.sheet('兆候貼り付け');out.sign=Z?xd(Z.C5):''}
  /* 次の注文 */
  const N=await bk.sheet('次の注文');
  if(N){out.today=xd(N.B3);const cols=['C','D','E'],fc=['F','G','H'];
@@ -308,7 +328,7 @@ function klass(x){if(!x)return'';if(x.done)return'kd';const d=x.d;return d<=7?'k
 /* ---------- 画面 ---------- */
 function setNav(r){for(const a of document.querySelectorAll('#nav a'))a.classList.toggle('on',a.dataset.r===r)}
 function render(){let h=(location.hash||'#home').slice(1);if(h.startsWith('cow/')&&D){const tg=decodeURIComponent(h.slice(4)).toUpperCase();const c=cowIndex()[tg];sessionStorage.setItem('q',tg);sessionStorage.setItem('open',tg);history.replaceState(null,'','#map/'+encodeURIComponent(c?c.sheet:MAPS[0]));h=location.hash.slice(1)}const [r,arg]=h.split('/');
- const R={home,map,tank,calv,data}[r]||home;setNav(R===home?'home':r);
+ const R={home,map,tank,calv,data}[r]||home;setNav(R===home?'home':r);try{parent!==window&&parent.topSel&&parent.topSel(R===home?'today':'map')}catch(e){}
  $('#sub').textContent=D?`基準日 ${md(D.base)}・${(D.file.match(/v\d+_\d+/)||[D.file])[0]}`:'まだ読んでいません';
  if(!D&&R!==data){$('#app').innerHTML=welcome();bindData();return}
  $('#app').innerHTML=R(decodeURIComponent(arg||''));R.bind&&R.bind(decodeURIComponent(arg||''));window.scrollTo(0,0)}
@@ -318,23 +338,77 @@ function welcome(){return`<h2>はじめに</h2><div class="card"><p style="margi
  <button class="btn big pri" id="pick">📂 牛舎マップを選ぶ（.xlsx）</button>
  <p class="note">パソコンで保存した正本を、Googleドライブ（またはメール）でスマホに送っておき、ここで選びます。読んだ中身はこのスマホの中だけに残ります。</p></div>`}
 
-function home(){const t=D.today||todayISO();let h='';
- const al=[];const ts=D.tanks.seishi;
- if(ts)for(const r of ts.rows.filter(r=>r.day>=t).slice(0,4))for(const [k,nm] of [['e','東'],['w','西']])if(r[k].j&&r[k].j!=='OK')al.push(`成雌 ${nm}：${md(r.day)}の納品前 <b>${esc(r[k].j)}</b>（${kg(r[k].pre)}kg）`);
- const tg=D.tanks.sogo;if(tg&&tg.judge&&!/OK|不要/.test(tg.judge))al.push(`総合：<b>${esc(tg.judge)}</b>（なくなる日 ${md(tg.empty)}）`);
- const soon=D.cal.filter(c=>!c.real&&c.due&&dd(c.due,t)>=0&&dd(c.due,t)<=7).sort((a,b)=>a.due<b.due?-1:1);
- h+=`<h2>今日 ${md(t)}</h2>`;
- h+=al.length?`<div class="list">${al.map(a=>`<div class="alert">${a}</div>`).join('')}</div>`:`<div class="okbar">タンクの判定はすべてOK</div>`;
- if(D.next){const n=D.next;h+=`<h2>次の注文（締切が近い順）</h2><div class="tw"><table><tr><th>品目</th>${n.dl.map((d,i)=>`<th>締切 ${md0(d)}<br>納品 ${md0(n.day[i])}</th>`).join('')}</tr>
-  ${n.items.map(it=>`<tr><td>${esc(it.name.replace(/（バラ）|（紙袋20kg）/,m=>m==='（紙袋20kg）'?'袋':''))}</td>${it.q.map((q,i)=>`<td class="${it.k[i]==='確定'?'fix':''}">${q?kg(q)+' '+esc(it.unit):'<span class="small">0</span>'}${it.k[i]==='確定'?' ✓':''}</td>`).join('')}</tr>`).join('')}</table></div>
-  <p class="note">✓＝確定（発注済みの量）。ほかは計算した量。締切の日の朝までに頼む。</p>`}
- h+=`<h2>7日以内の分娩 <span class="small">${soon.length}頭</span></h2>`;
- h+=soon.length?`<div class="list">${soon.map(calRow).join('')}</div>`:`<p class="empty">7日以内の分娩予定はありません。次は ${(()=>{const x=D.cal.filter(c=>c.due&&c.due>=t).sort((a,b)=>a.due<b.due?-1:1)[0];return x?md(x.due)+'（'+esc(x.tag)+'）':'—'})()}。</p>`;
- const tk=D.teiki.filter(x=>x.st&&x.st!=='OK');
- if(tk.length)h+=`<h2>定期発注品で気をつける物</h2><div class="list">${tk.map(x=>`<div class="crow" style="cursor:default"><div class="t"><b style="font-size:15px">${esc(x.name)}</b><span>いつもの量 ${x.q??''}${esc(x.unit)}・前回 ${md0(x.last)}${x.stock!=null?'・在庫 '+x.stock:''}</span></div><span class="st ${x.st==='在庫0'?'ng':'wa'}">${esc(x.st)}</span></div>`).join('')}</div>`;
- h+=`<p class="note" style="margin-top:20px">${esc(D.file)} を ${new Date(D.read).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} に読みました。正本を直したら「読む」から選び直してください。</p>`;
+/* v7：今日（①今日やること ②今週気をつけること ③タンクの残り日数）。
+   入れるのは「見落とすと困ること」と「日付で決まっていること」だけ。分娩は日付を出さず「よく見る牛」だけ（現場の方針 12/7） */
+const TODO='gm-todo';
+function todos(){try{return JSON.parse(localStorage.getItem(TODO)||'[]')}catch(e){return[]}}
+function saveTodos(a){try{localStorage.setItem(TODO,JSON.stringify(a))}catch(e){}}
+const addD=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+function rel(s,t){const n=dd(s,t);return n===0?'今日':n===1?'明日':n===2?'あさって':n<0?(-n)+'日前':'あと'+n+'日'}
+const ton=q=>q>=1000?(Math.round(q/100)/10)+'t':Math.round(q)+'kg';
+const shortName=n=>/紙袋/.test(n)?'北の匠 袋':n.replace(/^.*?（[^）]*）/,'').replace('牛舎','').replace('検定','').replace(/\s/g,'');
+/* タンクの今の見込み：最後の納品後の残量から、次の回までの使用量を日割りで引く */
+function tankNow(rows,k,t){const R=(rows||[]).filter(r=>r.day);let p=null,nx=null;for(const r of R){if(r.day<=t)p=r;else if(!nx)nx=r}
+ if(!p||!nx)return null;const g=r=>k?r[k]:r;const rate=(g(nx).use||0)/(dd(nx.day,p.day)||1);const est=(g(p).post??0)-rate*dd(t,p.day);
+ let nd=null;for(const r of R)if(r.day>t&&r.on!==0&&(g(r).amt||0)>0){nd=r;break}
+ return{est,rate,days:rate>0?est/rate:null,nd,amt:nd?g(nd).amt:null,pre:nd?g(nd).pre:null}}
+function tankRows(t){const T=D.tanks||{},L=[];
+ if(T.seishi)for(const [k,nm] of [['e','成雌① 東'],['w','成雌② 西']])L.push({nm,x:tankNow(T.seishi.rows,k,t),safe:T.seishi.safe});
+ if(T.sogo)L.push({nm:'総合',x:tankNow(T.sogo.rows,null,t),safe:T.sogo.safe});
+ if(T.ikusei)for(const [k,nm] of [['e','育成①'],['w','育成②']])L.push({nm,x:tankNow(T.ikusei.rows,k,t),safe:null});
+ return L.map(o=>{const x=o.x;let lv='',dy='—',tx='';
+  if(!x){lv='no';tx='正本に次の回がありません'}
+  else if(!(x.rate>0)){lv='no';dy='—';tx=`約${kg(Math.round(x.est/10)*10)}kg・使用量0の計算（牛の移動がまだ正本に入っていない）`}
+  else{dy=`${Math.max(0,Math.floor(x.days))}<small>日分</small>`;const nd=x.nd;
+   if(!nd){lv=x.days<14?'wa':'';tx=`約${kg(Math.round(x.est/10)*10)}kg・次の納品は正本にまだ無い`}
+   else{const pre=x.pre;lv=pre<0?'ng':(o.safe&&pre<o.safe)?'wa':'';
+    tx=`約${kg(Math.round(x.est/10)*10)}kg・次の納品 ${md0(nd.day)}（${ton(x.amt)}）`+(pre<0?` の前に空になる見込み`:(o.safe&&pre<o.safe)?`・納品前に約${kg(Math.round(pre/10)*10)}kg（少なめ）`:'')}}
+  return`<div class="tk ${lv}"><b>${esc(o.nm)}</b><span class="dy">${dy}</span><span class="tx">${tx}</span></div>`}).join('')}
+/* 締切・納品（全部のタンク・袋） */
+function allRows(){const T=D.tanks||{},L=[];
+ if(T.seishi)for(const r of T.seishi.rows)L.push(['成雌①',r.day,r.dl,r.on===0?0:r.e.amt,r.memo],['成雌②',r.day,r.dl,r.on===0?0:r.w.amt,r.memo]);
+ if(T.sogo)for(const r of T.sogo.rows)L.push(['総合',r.day,r.dl,r.amt,r.memo]);
+ if(T.ikusei)for(const r of T.ikusei.rows)L.push(['育成①',r.day,r.dl,r.on===0?0:r.e.amt,r.memo],['育成②',r.day,r.dl,r.on===0?0:r.w.amt,r.memo]);
+ return L.map(([nm,day,dl,amt,memo])=>({nm,day,dl,amt:amt||0,memo:memo||''}))}
+function it(lv,ic,body,sub,extra,after){return`<div class="it ${lv}"><span class="ic">${ic}</span><span class="bd">${body}${sub?`<span class="sub">${sub}</span>`:''}</span>${extra||''}</div>${after||''}`}
+function home(){const t=todayISO(),w7=addD(t,7);const A=[],B=[];const R=allRows();
+ /* 発注の締切（3日以内＝今日、7日以内＝今週） */
+ if(D.next)D.next.dl.forEach((dl,i)=>{if(!dl)return;const n=dd(dl,t);if(n<0||n>7)return;
+  const its=D.next.items.filter(x=>x.q[i]>0).map(x=>`${shortName(x.name)} ${x.unit==='kg'?ton(x.q[i]):x.q[i]+esc(x.unit)}`);
+  const plan=R.some(r=>r.dl===dl&&/予定/.test(r.memo));
+  const body=`<b>発注の締切 ${md(dl)}</b>（${rel(dl,t)}）`;
+  const sub=`${md0(D.next.day[i])}納品：${its.join('・')||'頼む物なし'}${plan?'<br>⚠ まだ発注していない回です。物品発注リストに行があるか確かめてから発注':''}`;
+  (n<=3?A:B).push(it(n<=1?'ng':'wa','📝',body,sub))});
+ /* 納品（今日・明日＝今日やること、その先7日＝今週） */
+ const byDay={};for(const r of R)if(r.amt>0&&r.day>=t&&r.day<=w7)(byDay[r.day]??=[]).push(`${r.nm} ${ton(r.amt)}`);
+ for(const day of Object.keys(byDay).sort()){const n=dd(day,t);
+  (n<=1?A:B).push(it(n<=1?'wa':'','🚚',`<b>${rel(day,t)} ${md(day)} 納品</b>：${byDay[day].join('・')}`,n<=1?'納品の前（朝）にタンクを測って写真を撮る。正本には朝・納品前の値を入れる':''))}
+ /* Velos */
+ if(D.velos){const n=dd(t,D.velos);A.push(it(n>=2?'wa':'','📥',`<b>Velos の CSV を出す</b>（15時すぎ）`,`正本は ${md0(D.velos)} の分まで${n>=2?`（${n-1}日分たまっています）`:''}。必要：animal-report・feed-history・feeding-consumed`))}
+ /* 手で足したメモ */
+ const TD=todos();TD.forEach((m,k)=>{if(m.d>w7)return;const n=dd(m.d,t);
+  (n<=0?A:B).push(it(n<0?'wa':'','📌',`<b>${esc(m.x)}</b>`,`${md(m.d)}（${rel(m.d,t)}）`,`<button class="dn" data-dn="${k}">済</button>`))});
+ /* よく見る牛（分娩14日以内）：日付は出さない */
+ const I=cowIndex();const look=D.cal.filter(c=>!c.real&&c.due&&dd(c.due,t)<=14&&I[c.tag]);
+ if(look.length){const g={};for(const c of look){const rm=I[c.tag].room.replace(/（.*$/,'');(g[rm]??=[]).push(c.tag)}
+  B.push(it('','👀',`<b>よく見る牛 ${look.length}頭</b>（分娩が近い）`,'日付は出しません。乳房・尾根・行動を見て判断','',`<div class="tags" style="margin:-4px 0 4px 34px">${Object.entries(g).map(([rm,ts])=>`<small>${esc(rm)}</small>${ts.sort().map(x=>`<button data-t="${esc(x)}">${esc(x)}</button>`).join('')}`).join('')}</div>`))}
+ /* 要チェック（Velos の注意） */
+ const ck=Object.entries(D.chk||{});
+ if(ck.length)B.push(it('pu','🟣',`<b>Velos 要チェック ${ck.length}頭</b>`,'Velos の注意に出た牛（紫＝分娩30日以内か両方に出た）','',`<div class="tags" style="margin:-4px 0 4px 34px">${ck.map(([x,v])=>`<button data-t="${esc(x)}" class="${v===2?'p2':''}">${esc(x)}</button>`).join('')}</div>`));
+ /* 定期発注品 */
+ const tk=(D.teiki||[]).filter(x=>x.st&&x.st!=='OK');
+ if(tk.length)B.push(it('wa','🧴',`<b>定期発注品 ${tk.length}品</b>`,tk.map(x=>`${esc(x.name)}（${esc(x.st)}）`).join('・')));
+ let h=`<div class="td3"><h2>① 今日やること <small>${md(t)}</small></h2><div class="list">${A.join('')||'<p class="empty">今日やることはありません</p>'}</div>
+ <details class="addt"><summary>＋ 自分でメモを足す（例：育成へ移動 29頭・治療中の牛を確認）</summary><div class="row"><input type="date" id="tdd" value="${t}"><input id="tdx" placeholder="やること"></div><div class="row"><button class="btn pri" id="tda">足す</button></div></details>
+ <h2>② 今週気をつけること <small>${md0(addD(t,1))}〜${md0(w7)}</small></h2><div class="list">${B.join('')||'<p class="empty">特にありません</p>'}</div>
+ <h2>③ タンク <small>あと何日分（見込み）</small></h2><div class="list">${tankRows(t)}</div>
+ <p class="note">赤＝次の納品の前に空になる見込み。黄＝納品前に安全在庫を切る。日数は正本の使用量の見込みで、測った値ではありません。</p>`;
+ const later=TD.filter(m=>m.d>w7).length;if(later)h+=`<p class="note">先のメモ ${later}件（${md0(addD(w7,1))}以降）</p>`;
+ h+=`<p class="note" style="margin-top:20px">${esc(D.file)}（基準日 ${md0(D.base)}）を ${new Date(D.read).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} に読みました。正本を直したら「データ」から選び直してください。</p></div>`;
  return h}
-home.bind=()=>bindCows();
+home.bind=()=>{bindCows();
+ const ad=$('#tda');if(ad)ad.onclick=()=>{const d=$('#tdd').value,x=$('#tdx').value.trim();if(!d||!x)return toast('日付とやることを入れてください');const a=todos();a.push({d,x});a.sort((p,q)=>p.d<q.d?-1:1);saveTodos(a);render()};
+ for(const b of document.querySelectorAll('[data-dn]'))b.onclick=()=>{const a=todos();a.splice(+b.dataset.dn,1);saveTodos(a);toast('済にしました');render()}};
 
 function cowBtn(c,hit){const x=daysTo(c);const zan=/^残/.test(c.tag);const t0=noZan(c.tag);const first=/^初/.test(t0);const pg=c.ng;
  const lbl=x?(x.done?'済':x.d):'';
@@ -1662,7 +1736,9 @@ route();
 </template>
 
 <script>
-const TABS=['map','zaiko','daicho'],TKEY='gyusha-app-tab',FR={};
+const TABS=['today','map','zaiko','daicho'],TKEY='gyusha-app-tab',FR={};
+/* v7：「今日」はマップタブの今日の画面（同じ枠）。マップの中で画面を変えたら上のタブの色も合わせる */
+function topSel(t){document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t))}
 function frame(t){if(FR[t])return FR[t];
  const doc='<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">'+document.getElementById('t-'+t).innerHTML+'</html>';
  const f=document.createElement('iframe');f.title=t;f.setAttribute('allow','camera; clipboard-read; clipboard-write; web-share');
@@ -1670,9 +1746,10 @@ function frame(t){if(FR[t])return FR[t];
  f.addEventListener('load',()=>{f.dataset.ready='1'},{once:true});
  document.getElementById('frames').append(f);return FR[t]=f}
 /* タブを切り替える。hash があれば、そのタブの中の画面（例 #cow/528J、#c-528J）を開く */
-function goApp(t,hash){if(!TABS.includes(t))t='map';const f=frame(t),was=f.classList.contains('on');
+function goApp(t,hash){if(!TABS.includes(t))t='map';if(t==='today'){t='map';hash='#home'}else if(t==='map'&&!hash){try{const h=FR.map&&FR.map.contentWindow.location.hash;if(!h||h==='#home')hash='#map'}catch(e){}}
+ const f=frame(t),was=f.classList.contains('on');
  for(const k in FR)FR[k].classList.toggle('on',k===t);
- document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+ topSel(t==='map'&&hash==='#home'?'today':t);
  try{localStorage.setItem(TKEY,t)}catch(e){}
  const w=()=>{try{const cw=f.contentWindow;
    if(hash){if(cw.location.hash===hash)cw.dispatchEvent(new HashChangeEvent('hashchange'));else cw.location.hash=hash}
@@ -1687,8 +1764,7 @@ function zaikoStockRows(){return new Promise((ok,ng)=>{const f=frame('zaiko');
  f.addEventListener('load',()=>{clearTimeout(to);go()},{once:true})})}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>goApp(b.dataset.t));
 let first=(location.hash||'').slice(1);
-if(!TABS.includes(first)){try{first=localStorage.getItem(TKEY)}catch(e){first=null}}
-goApp(TABS.includes(first)?first:'map');
+goApp(TABS.includes(first)?first:'today');
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body></html>
