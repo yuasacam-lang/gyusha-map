@@ -176,6 +176,10 @@ td.fix{font-weight:800}
 .tk.ng{border-left-color:var(--acc);background:light-dark(#fbe3de,#3a1d18)}.tk.wa{border-left-color:#e0a030}.tk.no{opacity:.7}
 .tk b{font:800 17px/1.2 "M PLUS 1p",sans-serif}.tk .dy{justify-self:end;font:800 22px/1 "M PLUS 1p",sans-serif}.tk .dy small{font:500 12px/1 "Noto Sans JP",sans-serif;margin-left:2px}
 .tk .tx{grid-column:1/-1;font-size:13px;color:var(--mute)}.tk.ng .tx{color:var(--acc);font-weight:700}
+.look{display:block;background:light-dark(#fff1c9,#4a3613);border:3px solid #e0a030;border-radius:12px;padding:12px 14px;font-size:16px;line-height:1.5}
+.look .h{display:block;font:800 19px/1.3 "M PLUS 1p",sans-serif;color:light-dark(#8a4b00,#f2c66d)}
+.look b{font-size:17px}.look .sub{display:block;font-size:13px;color:var(--mute);margin:4px 0 8px}
+.seen{display:inline-block;margin-top:3px;font-size:12px;color:var(--mute)}.seen.old{background:#e0a030;color:#1d1a10;font-weight:800;border-radius:6px;padding:3px 7px}
 details.addt{margin-top:10px}details.addt summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0}
 details.addt .row{display:flex;gap:6px;margin-top:6px}details.addt input[type=date]{width:9.5em;flex:none}
 </style>
@@ -300,7 +304,7 @@ async function importXlsx(file){
    rows.push({no:xn(G['A'+r]),day:b,dl:xd(G['C'+r]),on:xn(G['E'+r]),
     e:{use:xn(G['F'+r]),pre:xn(G['G'+r]),calc:xn(G['I'+r]),fix:xn(G['J'+r]),amt:xn(G['K'+r]),post:xn(G['L'+r]),j:xs(G['M'+r])},
     w:{use:xn(G['N'+r]),pre:xn(G['O'+r]),calc:xn(G['Q'+r]),fix:xn(G['R'+r]),amt:xn(G['S'+r]),post:xn(G['T'+r]),j:xs(G['U'+r])},memo:xs(G['W'+r])})}
-  out.tanks.ikusei={start:xd(G.C12),cap:xn(G.C16),state:xs(G.I15),e1:xn(G.I13),w1:xn(G.I14),rows}}
+  out.tanks.ikusei={start:xd(G.C12),meas:xd(G.C13),cap:xn(G.C16),state:xs(G.I15),e1:xn(G.I13),w1:xn(G.I14),rows}}
  /* v7：Velos の CSV がいつの分まで入っているか */
  {const V=await bk.sheet('Velos実績');out.velos=V?xd(V.E3):'';const Z=await bk.sheet('兆候貼り付け');out.sign=Z?xd(Z.C5):''}
  /* 次の注文 */
@@ -352,6 +356,12 @@ function tankNow(rows,k,t){const R=(rows||[]).filter(r=>r.day);let p=null,nx=nul
  if(!p||!nx)return null;const g=r=>k?r[k]:r;const rate=(g(nx).use||0)/(dd(nx.day,p.day)||1);const est=(g(p).post??0)-rate*dd(t,p.day);
  let nd=null;for(const r of R)if(r.day>t&&r.on!==0&&(g(r).amt||0)>0){nd=r;break}
  return{est,rate,days:rate>0?est/rate:null,nd,amt:nd?g(nd).amt:null,pre:nd?g(nd).pre:null}}
+/* v7：最後に実物を見た日（正本の「残量を測った日」か在庫タブで測った日の新しいほう）。7日以上前なら目立たせる＝アプリの数字に安心しきらない */
+const TANKID={'成雌① 東':'s1','成雌② 西':'s2','総合':'sg','育成①':'i1','育成②':'i2'};
+function lastSeen(nm){const T=D.tanks||{};let m=(nm.startsWith('成雌')?T.seishi?.meas:nm==='総合'?T.sogo?.meas:T.ikusei?.meas)||'';
+ const l=zLast(TANKID[nm]);if(l){const d=new Date(l.at);const ds=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;if(!m||ds>m)m=ds}return m}
+const STALE=7;
+function staleTanks(t){return['成雌① 東','成雌② 西','総合','育成①','育成②'].filter(nm=>(nm.startsWith('成雌')?D.tanks?.seishi:nm==='総合'?D.tanks?.sogo:D.tanks?.ikusei)).map(nm=>{const s=lastSeen(nm);return{nm,s,age:s?dd(t,s):null}}).filter(o=>o.age==null||o.age>=STALE)}
 function tankRows(t){const T=D.tanks||{},L=[];
  if(T.seishi)for(const [k,nm] of [['e','成雌① 東'],['w','成雌② 西']])L.push({nm,x:tankNow(T.seishi.rows,k,t),safe:T.seishi.safe});
  if(T.sogo)L.push({nm:'総合',x:tankNow(T.sogo.rows,null,t),safe:T.sogo.safe});
@@ -363,7 +373,9 @@ function tankRows(t){const T=D.tanks||{},L=[];
    if(!nd){lv=x.days<14?'wa':'';tx=`約${kg(Math.round(x.est/10)*10)}kg・次の納品は正本にまだ無い`}
    else{const pre=x.pre;lv=pre<0?'ng':(o.safe&&pre<o.safe)?'wa':'';
     tx=`約${kg(Math.round(x.est/10)*10)}kg・次の納品 ${md0(nd.day)}（${ton(x.amt)}）`+(pre<0?` の前に空になる見込み`:(o.safe&&pre<o.safe)?`・納品前に約${kg(Math.round(pre/10)*10)}kg（少なめ）`:'')}}
-  return`<div class="tk ${lv}"><b>${esc(o.nm)}</b><span class="dy">${dy}</span><span class="tx">${tx}</span></div>`}).join('')}
+  const sn=lastSeen(o.nm),age=sn?dd(t,sn):null,old=age==null||age>=STALE;
+  const seen=`<span class="seen ${old?'old':''}">${old?'⚠ ':''}${sn?`最後に実物を見た ${md0(sn)}（${age===0?'今日':age+'日前'}）`:'実物を見た記録なし'}</span>`;
+  return`<div class="tk ${lv}"><b>${esc(o.nm)}</b><span class="dy">${dy}</span><span class="tx">${tx}<br>${seen}</span></div>`}).join('')}
 /* 締切・納品（全部のタンク・袋） */
 function allRows(){const T=D.tanks||{},L=[];
  if(T.seishi)for(const r of T.seishi.rows)L.push(['成雌①',r.day,r.dl,r.on===0?0:r.e.amt,r.memo],['成雌②',r.day,r.dl,r.on===0?0:r.w.amt,r.memo]);
@@ -372,6 +384,8 @@ function allRows(){const T=D.tanks||{},L=[];
  return L.map(([nm,day,dl,amt,memo])=>({nm,day,dl,amt:amt||0,memo:memo||''}))}
 function it(lv,ic,body,sub,extra,after){return`<div class="it ${lv}"><span class="ic">${ic}</span><span class="bd">${body}${sub?`<span class="sub">${sub}</span>`:''}</span>${extra||''}</div>${after||''}`}
 function home(){const t=todayISO(),w7=addD(t,7);const A=[],B=[];const R=allRows();
+ const st=staleTanks(t);
+ if(st.length)A.push(`<div class="look"><span class="h">⚠ ${STALE}日以上、実物を見ていないタンク</span><b>${st.map(o=>`${esc(o.nm)}（${o.s?o.age+'日':'記録なし'}）`).join('・')}</b><span class="sub">アプリの日数は計算です。タンクを見て（写真）、在庫タブで残量を記録すると消えます</span><a class="btn pri" href="../zaiko/">📦 在庫タブで記録する</a></div>`);
  /* 発注の締切（3日以内＝今日、7日以内＝今週） */
  if(D.next)D.next.dl.forEach((dl,i)=>{if(!dl)return;const n=dd(dl,t);if(n<0||n>7)return;
   const its=D.next.items.filter(x=>x.q[i]>0).map(x=>`${shortName(x.name)} ${x.unit==='kg'?ton(x.q[i]):x.q[i]+esc(x.unit)}`);
