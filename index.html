@@ -7,7 +7,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-/* 在庫チェック・牛舎カルテ・牛舎マップを1つにまとめた入れ物（v8：カルテは単体 ../daicho/ を枠で開く）。
+/* 在庫チェック・牛舎カルテ・牛舎マップを1つにまとめた入れ物（v9：マップにQRで更新。v8：カルテは単体 ../daicho/ を枠で開く）。
    それぞれのアプリは下の <template> にそのまま入っていて、タブごとに別の枠（iframe）で動く。
    データ（localStorage の zaiko-v1・pocket-daicho-v1・gyusha-map-v1、在庫の写真）は今までと同じ場所を使う。 */
 html,body{margin:0;height:100%;background:#14120f}
@@ -334,14 +334,69 @@ function klass(x){if(!x)return'';if(x.done)return'kd';const d=x.d;return d<=7?'k
 /* ---------- 画面 ---------- */
 function setNav(r){for(const a of document.querySelectorAll('#nav a'))a.classList.toggle('on',a.dataset.r===r)}
 function render(){let h=(location.hash||'#home').slice(1);if(h.startsWith('cow/')&&D){const tg=decodeURIComponent(h.slice(4)).toUpperCase();const c=cowIndex()[tg];sessionStorage.setItem('q',tg);sessionStorage.setItem('open',tg);history.replaceState(null,'','#map/'+encodeURIComponent(c?c.sheet:MAPS[0]));h=location.hash.slice(1)}const [r,arg]=h.split('/');
- const R={home,map,tank,calv,data}[r]||home;setNav(R===home?'home':r);try{parent!==window&&parent.topSel&&parent.topSel(R===home?'today':'map')}catch(e){}
+ const R={home,map,tank,calv,data,qr}[r]||home;setNav(R===home?'home':r);try{parent!==window&&parent.topSel&&parent.topSel(R===home?'today':'map')}catch(e){}
  $('#sub').textContent=D?`基準日 ${md(D.base)}・${(D.file.match(/v\d+_\d+/)||[D.file])[0]}`:'まだ読んでいません';
- if(!D&&R!==data){$('#app').innerHTML=welcome();bindData();return}
+ if(!D&&R!==data&&R!==qr){$('#app').innerHTML=welcome();bindData();return}
  $('#app').innerHTML=R(decodeURIComponent(arg||''));R.bind&&R.bind(decodeURIComponent(arg||''));window.scrollTo(0,0)}
 window.addEventListener('hashchange',render);
 
+/* ---------- v9：QRで更新（パソコン画面のQRを読み、前の版からの変わった分だけ入れる） ---------- */
+let QR=null;const verOf=f=>((f||'').match(/v\d+_\d+/)||[''])[0];
+function qrStop(){if(QR){QR.on=false;if(QR.stream)QR.stream.getTracks().forEach(t=>t.stop())}QR=null}
+window.addEventListener('hashchange',()=>{if(location.hash!=='#qr')qrStop()});
+function qrHost(){try{if(parent!==window&&parent.document)return parent}catch(e){}return window}
+function qrLib(){const W=qrHost();return W.jsQR?Promise.resolve(W.jsQR):new Promise((ok,ng)=>{const s=W.document.createElement('script');s.src=new URL('jsqr.js',W.location.href).href;
+  s.onload=()=>ok(W.jsQR);s.onerror=()=>ng(new Error('読み取りの部品を読めません（一度電波のある所で開いてください）'));W.document.head.appendChild(s)})}
+async function qrUnpack(b64){const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+  return JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate'))).text())}
+function qrApply(a,p){if('$v'in p)return p.$v;if('$i'in p){a=[...a];for(const[i,d]of Object.entries(p.$i))a[+i]=qrApply(a[+i],d);return a}
+  a={...a};for(const[k,d]of Object.entries(p.$d||{}))a[k]=(k in a&&d&&typeof d==='object'&&!Array.isArray(d)&&('$v'in d||'$i'in d||'$d'in d||'$x'in d))?qrApply(a[k],d):d;
+  for(const k of p.$x||[])delete a[k];return a}
+function qr(){return`<h2>📷 QRで更新</h2><div class="card"><p style="margin-top:0">パソコンで「QRを出すページ」を開くと、QRが1枚ずつ大きく切りかわります。スマホを画面に向けたまま待つだけです（順番はばらばらで大丈夫）。</p>
+ <p class="note" style="font-size:15px">このスマホのマップ：<b>${D?esc(verOf(D.file)||D.file):'まだ入っていません'}</b></p>
+ <video id="qv" playsinline muted style="width:100%;max-height:55vh;object-fit:cover;border-radius:12px;background:#000"></video>
+ <p id="qs" style="font-weight:700;font-size:20px;margin:10px 0 4px">カメラを準備しています…</p><div id="qd" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+ <div style="margin-top:12px"><a class="btn" href="#data">やめる</a></div>
+ <p class="note">読めないとき：20〜30cm離してQRが枠の真ん中に入るように・画面を明るく・ピントが合うまで少し待つ。カメラの許可を聞かれたら「許可」。</p></div>`}
+qr.bind=async()=>{qrStop();const S=$('#qs'),Dv=$('#qd'),V=$('#qv');
+  if(!('DecompressionStream'in window)){S.textContent='このスマホのブラウザは古くて読めません。今までどおり .xlsx を選んでください。';return}
+  const q=QR={on:true,id:null,n:0,parts:{},f:0};let jq;
+  try{jq=await qrLib();q.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false})}
+  catch(e){S.textContent='カメラを使えません：'+(e.message||e);return}
+  if(QR!==q){q.stream.getTracks().forEach(t=>t.stop());return}
+  V.srcObject=q.stream;await V.play().catch(()=>{});S.textContent='QRにカメラを向けてください';
+  let BD=null;try{if('BarcodeDetector'in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code'))BD=new BarcodeDetector({formats:['qr_code']})}catch(e){}
+  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+  const dots=()=>{Dv.innerHTML=Array.from({length:q.n},(_,i)=>`<span style="display:inline-block;padding:4px 10px;border-radius:12px;font-weight:700;${q.parts[i+1]?'background:#2f7d4f;color:#fff':'background:var(--line)'}">${i+1}${q.parts[i+1]?' ✓':''}</span>`).join('')};
+  const tick=async()=>{if(!q.on||QR!==q||location.hash!=='#qr'||!document.getElementById('qv')){if(QR===q)qrStop();else q.stream.getTracks().forEach(t=>t.stop());return}
+    if(V.readyState>=2&&V.videoWidth){let r=null;q.f++;
+      if(BD){try{const c=await BD.detect(V);if(c[0])r={data:c[0].rawValue}}catch(e){}}
+      if(!r){const vw=V.videoWidth,vh=V.videoHeight,cs=q.f%2?Math.min(vw,vh)*0.7:Math.max(vw,vh),sw=Math.min(cs,vw),sh=Math.min(cs,vh),sx=(vw-sw)/2,sy=(vh-sh)/2;
+        const k=Math.min(1,1000/Math.max(sw,sh));cv.width=sw*k|0;cv.height=sh*k|0;cx.drawImage(V,sx,sy,sw,sh,0,0,cv.width,cv.height);
+        r=jq(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'dontInvert'})}
+      const m=r&&/^GSM1:(\w+):(\d+):(\d+):([A-Za-z0-9+/=]+)$/.exec(r.data.trim());
+      if(r&&!m)S.textContent='これは牛舎マップ用のQRではありません（カルテ用はカルテタブで）';
+      if(m){const[,id,i,n,b]=m;if(q.id&&q.id!==id){S.textContent='別の日のQRが混ざりました。最初からやり直します';q.parts={}}
+        q.id=id;q.n=+n;if(!q.parts[i]){q.parts[i]=b;if(navigator.vibrate)navigator.vibrate(60)}dots();const got=Object.keys(q.parts).length;
+        if(got<q.n)S.textContent=`${got} / ${q.n} 枚 読めました。残りのQRへ`;
+        else{S.textContent='そろいました。入れています…';qrStop();
+          try{const d=await qrUnpack(Array.from({length:q.n},(_,i)=>q.parts[i+1]).join(''));let nw;
+            if(d.kind==='gyusha-map-full')nw=d.d;
+            else if(d.kind==='gyusha-map-patch'){const have=D&&(verOf(D.file)||D.file);
+              if(have!==d.from){S.innerHTML=`このQRは <b>${esc(d.from)} → ${esc(d.to)}</b> 用です。このスマホのマップは <b>${esc(have||'空')}</b> なので入れられません。<br><span style="font-weight:400;font-size:15px">「スマホは ${esc(have||'空')}」と伝えてもらえれば、それ用のQRを作ります（.xlsx を選んで入れ直してもOK）。</span>`;return}
+              nw=qrApply(D,d.p)}
+            else throw new Error('中身が牛舎マップではありません');
+            if(!nw||!nw.maps)throw new Error('中身が足りません');
+            D=nw;localStorage.setItem(KEY,JSON.stringify(nw));history.replaceState(null,'','#qrok');
+            $('#sub').textContent=`基準日 ${md(D.base)}・${verOf(D.file)||D.file}`;
+            $('#app').innerHTML=`<h2>✅ 入りました</h2><div class="card"><p style="margin-top:0;font-size:20px;font-weight:700">マップは ${esc(verOf(D.file)||D.file)} になりました</p><p>基準日 ${esc(md(D.base))}${D.velos?`・Velos ${esc(md(D.velos))}の分まで`:''}</p>
+             <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn pri" href="#home">🏠 今日の画面へ</a><a class="btn" href="#map">🐄 配置図へ</a></div></div>`;window.scrollTo(0,0)}
+          catch(e){S.textContent='入れられませんでした：'+(e.message||e)}return}}}
+    setTimeout(tick,120)};
+  tick()};
+
 function welcome(){return`<h2>はじめに</h2><div class="card"><p style="margin-top:0">牛舎マップの正本（<b>.xlsx</b>）を選ぶと、配置図・タンク・分娩予定をスマホで見られます。Excelは書きかえません。</p>
- <button class="btn big pri" id="pick">📂 牛舎マップを選ぶ（.xlsx）</button>
+ <button class="btn big pri" id="pick">📂 牛舎マップを選ぶ（.xlsx）</button> <a class="btn big" href="#qr" style="margin-top:8px">📷 QRで更新</a>
  <p class="note">パソコンで保存した正本を、Googleドライブ（またはメール）でスマホに送っておき、ここで選びます。読んだ中身はこのスマホの中だけに残ります。</p></div>`}
 
 /* v7：今日（①今日やること ②今週気をつけること ③タンクの残り日数）。
@@ -562,7 +617,7 @@ function data(){return`<h2>📤 まとめて送る（在庫＋台帳）</h2><div
  <p class="note">ファイル名：zaiko-stock-日時.csv（今までと同じ形）と daicho-kiroku-日時.csv。送れない機種ではスマホに保存します。</p></div>
  <h2>牛舎マップを読む</h2><div class="card">
  ${D?`<dl class="kv"><dt>今のファイル</dt><dd>${esc(D.file)}</dd><dt>基準日</dt><dd>${md(D.base)}</dd><dt>居場所</dt><dd>${esc(D.loc||'')}</dd><dt>読んだ日時</dt><dd>${new Date(D.read).toLocaleString('ja-JP')}</dd></dl>`:''}
- <button class="btn big pri" id="pick">📂 牛舎マップを選ぶ（.xlsx）</button>
+ <button class="btn big pri" id="pick">📂 牛舎マップを選ぶ（.xlsx）</button> <a class="btn big" href="#qr" style="margin-top:8px">📷 QRで更新</a>
  <p class="note">正本（01_牛舎マップ_R8_v15_○○【正本・ロックなし】.xlsx）を選びます。Excelで最後に保存したときの値を出すので、パソコンで直したら保存してから送ってください。</p></div>
  <h2>スマホにファイルを送るには</h2><div class="card small" style="color:var(--ink)">
  <ol style="margin:0;padding-left:1.3em"><li>パソコンで正本を保存する。</li><li>Googleドライブの決めたフォルダ（例：牛舎マップ）に入れる（またはメールで自分あてに送る）。</li><li>スマホでこの画面の「牛舎マップを選ぶ」→ ドライブ（またはダウンロード）から選ぶ。</li></ol></div>
