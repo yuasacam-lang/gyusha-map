@@ -7,7 +7,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-/* 在庫チェック・ポケット台帳・牛舎マップを1つにまとめた入れ物。
+/* 在庫チェック・牛舎カルテ・牛舎マップを1つにまとめた入れ物（v8：カルテは単体 ../daicho/ を枠で開く）。
    それぞれのアプリは下の <template> にそのまま入っていて、タブごとに別の枠（iframe）で動く。
    データ（localStorage の zaiko-v1・pocket-daicho-v1・gyusha-map-v1、在庫の写真）は今までと同じ場所を使う。 */
 html,body{margin:0;height:100%;background:#14120f}
@@ -24,7 +24,7 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
  <button role="tab" data-t="today">🏠 今日</button>
  <button role="tab" data-t="map">🐄 マップ</button>
  <button role="tab" data-t="zaiko">📦 在庫</button>
- <button role="tab" data-t="daicho">📒 台帳</button>
+ <button role="tab" data-t="daicho">📒 カルテ</button>
 </nav>
 <div id="frames"></div>
 <template id="t-map">
@@ -179,6 +179,8 @@ td.fix{font-weight:800}
 .look{display:block;background:light-dark(#fff1c9,#4a3613);border:3px solid #e0a030;border-radius:12px;padding:12px 14px;font-size:16px;line-height:1.5}
 .look .h{display:block;font:800 19px/1.3 "M PLUS 1p",sans-serif;color:light-dark(#8a4b00,#f2c66d)}
 .look b{font-size:17px}.look .sub{display:block;font-size:13px;color:var(--mute);margin:4px 0 8px}
+.look .lk{display:grid;gap:6px}.look .lk div{display:flex;align-items:center;gap:8px}.look .lk b{flex:1}.look .lk small{color:var(--mute)}
+.sbw{grid-column:1/-1;margin-top:6px}.sb{font:800 15px/1 "Noto Sans JP",sans-serif;padding:10px 14px;min-height:42px;border-radius:21px;border:2px solid #e0a030;background:var(--card);color:var(--ink);cursor:pointer}.sb.on{background:var(--pq);color:var(--ok);border-color:transparent}
 .seen{display:inline-block;margin-top:3px;font-size:12px;color:var(--mute)}.seen.old{background:#e0a030;color:#1d1a10;font-weight:800;border-radius:6px;padding:3px 7px}
 details.addt{margin-top:10px}details.addt summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0}
 details.addt .row{display:flex;gap:6px;margin-top:6px}details.addt input[type=date]{width:9.5em;flex:none}
@@ -294,17 +296,17 @@ async function importXlsx(file){
    rows.push({no:xn(T['A'+r]),day:b,dl:xd(T['C'+r]),on:xn(T['E'+r]),
     e:{use:xn(T['F'+r]),pre:xn(T['G'+r]),calc:xn(T['I'+r]),fix:xn(T['J'+r]),amt:xn(T['K'+r]),post:xn(T['L'+r]),j:xs(T['M'+r])},
     w:{use:xn(T['N'+r]),pre:xn(T['O'+r]),calc:xn(T['Q'+r]),fix:xn(T['R'+r]),amt:xn(T['S'+r]),post:xn(T['T'+r]),j:xs(T['U'+r])},memo:xs(T['W'+r])})}
-  out.tanks.seishi={meas:xd(T.C4),e:xn(T.C5),w:xn(T.C6),cap:xn(T.C8),safe:xn(T.C11),rows}}
+  out.tanks.seishi={meas:xd(T.C4),seen:xd(T.C3),e:xn(T.C5),w:xn(T.C6),cap:xn(T.C8),safe:xn(T.C11),rows}}
  const S=await bk.sheet('総合タンク');
  if(S){const rows=[];for(let r=19;r<=40;r++){const b=xd(S['B'+r]);if(!b)continue;
    rows.push({day:b,dl:xd(S['C'+r]),use:xn(S['E'+r]),pre:xn(S['F'+r]),calc:xn(S['G'+r]),fix:xn(S['H'+r]),amt:xn(S['I'+r]),post:xn(S['J'+r]),j:xs(S['K'+r]),memo:xs(S['L'+r])})}
-  out.tanks.sogo={meas:xd(S.C4),val:xn(S.C5),cap:xn(S.C6),safe:xn(S.C7),n:xn(S.I6),use:xn(S.I7),now:xn(S.I8),days:xn(S.I9),empty:xd(S.I10),safeDay:xd(S.I11),orderBy:xd(S.I12),judge:xs(S.I14),rows}}
+  out.tanks.sogo={meas:xd(S.C4),seen:xd(S.C3),val:xn(S.C5),cap:xn(S.C6),safe:xn(S.C7),n:xn(S.I6),use:xn(S.I7),now:xn(S.I8),days:xn(S.I9),empty:xd(S.I10),safeDay:xd(S.I11),orderBy:xd(S.I12),judge:xs(S.I14),rows}}
  const G=await bk.sheet('育成タンク');
  if(G){const rows=[];for(let r=28;r<=90;r++){const b=xd(G['B'+r]);if(!b)continue;
    rows.push({no:xn(G['A'+r]),day:b,dl:xd(G['C'+r]),on:xn(G['E'+r]),
     e:{use:xn(G['F'+r]),pre:xn(G['G'+r]),calc:xn(G['I'+r]),fix:xn(G['J'+r]),amt:xn(G['K'+r]),post:xn(G['L'+r]),j:xs(G['M'+r])},
     w:{use:xn(G['N'+r]),pre:xn(G['O'+r]),calc:xn(G['Q'+r]),fix:xn(G['R'+r]),amt:xn(G['S'+r]),post:xn(G['T'+r]),j:xs(G['U'+r])},memo:xs(G['W'+r])})}
-  out.tanks.ikusei={start:xd(G.C12),meas:xd(G.C13),cap:xn(G.C16),state:xs(G.I15),e1:xn(G.I13),w1:xn(G.I14),rows}}
+  out.tanks.ikusei={start:xd(G.C12),meas:xd(G.C13),seen:xd(G.C3),cap:xn(G.C16),state:xs(G.I15),e1:xn(G.I13),w1:xn(G.I14),rows}}
  /* v7：Velos の CSV がいつの分まで入っているか */
  {const V=await bk.sheet('Velos実績');out.velos=V?xd(V.E3):'';const Z=await bk.sheet('兆候貼り付け');out.sign=Z?xd(Z.C5):''}
  /* 次の注文 */
@@ -358,9 +360,13 @@ function tankNow(rows,k,t){const R=(rows||[]).filter(r=>r.day);let p=null,nx=nul
  return{est,rate,days:rate>0?est/rate:null,nd,amt:nd?g(nd).amt:null,pre:nd?g(nd).pre:null}}
 /* v7：最後に実物を見た日（正本の「残量を測った日」か在庫タブで測った日の新しいほう）。7日以上前なら目立たせる＝アプリの数字に安心しきらない */
 const TANKID={'成雌① 東':'s1','成雌② 西':'s2','総合':'sg','育成①':'i1','育成②':'i2'};
-function lastSeen(nm){const T=D.tanks||{};let m=(nm.startsWith('成雌')?T.seishi?.meas:nm==='総合'?T.sogo?.meas:T.ikusei?.meas)||'';
+function lastSeen(nm){const T=D.tanks||{};const g=nm.startsWith('成雌')?T.seishi:nm==='総合'?T.sogo:T.ikusei;let m=g?.meas||'';if(g?.seen&&g.seen>m)m=g.seen;
+ const v=seenMap()[TANKID[nm]];if(v&&(!m||v>m))m=v;
  const l=zLast(TANKID[nm]);if(l){const d=new Date(l.at);const ds=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;if(!m||ds>m)m=ds}return m}
-const STALE=7;
+const STALE=7,SEEN='gm-seen';
+/* v7b：「👁 見た」ボタン。タンクを見たら1回押すだけ（kgは入れなくてよい）。このスマホに日付を覚える */
+function seenMap(){try{return JSON.parse(localStorage.getItem(SEEN)||'{}')}catch(e){return{}}}
+function seenBtn(nm,t){const id=TANKID[nm];const on=seenMap()[id]===t;return`<button class="sb ${on?'on':''}" data-seen="${id}">${on?'✓ 今日見た':'👁 見た'}</button>`}
 function staleTanks(t){return['成雌① 東','成雌② 西','総合','育成①','育成②'].filter(nm=>(nm.startsWith('成雌')?D.tanks?.seishi:nm==='総合'?D.tanks?.sogo:D.tanks?.ikusei)).map(nm=>{const s=lastSeen(nm);return{nm,s,age:s?dd(t,s):null}}).filter(o=>o.age==null||o.age>=STALE)}
 function tankRows(t){const T=D.tanks||{},L=[];
  if(T.seishi)for(const [k,nm] of [['e','成雌① 東'],['w','成雌② 西']])L.push({nm,x:tankNow(T.seishi.rows,k,t),safe:T.seishi.safe});
@@ -375,7 +381,7 @@ function tankRows(t){const T=D.tanks||{},L=[];
     tx=`約${kg(Math.round(x.est/10)*10)}kg・次の納品 ${md0(nd.day)}（${ton(x.amt)}）`+(pre<0?` の前に空になる見込み`:(o.safe&&pre<o.safe)?`・納品前に約${kg(Math.round(pre/10)*10)}kg（少なめ）`:'')}}
   const sn=lastSeen(o.nm),age=sn?dd(t,sn):null,old=age==null||age>=STALE;
   const seen=`<span class="seen ${old?'old':''}">${old?'⚠ ':''}${sn?`最後に実物を見た ${md0(sn)}（${age===0?'今日':age+'日前'}）`:'実物を見た記録なし'}</span>`;
-  return`<div class="tk ${lv}"><b>${esc(o.nm)}</b><span class="dy">${dy}</span><span class="tx">${tx}<br>${seen}</span></div>`}).join('')}
+  return`<div class="tk ${lv}"><b>${esc(o.nm)}</b><span class="dy">${dy}</span><span class="tx">${tx}<br>${seen}</span><span class="sbw">${seenBtn(o.nm,t)}</span></div>`}).join('')}
 /* 締切・納品（全部のタンク・袋） */
 function allRows(){const T=D.tanks||{},L=[];
  if(T.seishi)for(const r of T.seishi.rows)L.push(['成雌①',r.day,r.dl,r.on===0?0:r.e.amt,r.memo],['成雌②',r.day,r.dl,r.on===0?0:r.w.amt,r.memo]);
@@ -385,7 +391,7 @@ function allRows(){const T=D.tanks||{},L=[];
 function it(lv,ic,body,sub,extra,after){return`<div class="it ${lv}"><span class="ic">${ic}</span><span class="bd">${body}${sub?`<span class="sub">${sub}</span>`:''}</span>${extra||''}</div>${after||''}`}
 function home(){const t=todayISO(),w7=addD(t,7);const A=[],B=[];const R=allRows();
  const st=staleTanks(t);
- if(st.length)A.push(`<div class="look"><span class="h">⚠ ${STALE}日以上、実物を見ていないタンク</span><b>${st.map(o=>`${esc(o.nm)}（${o.s?o.age+'日':'記録なし'}）`).join('・')}</b><span class="sub">アプリの日数は計算です。タンクを見て（写真）、在庫タブで残量を記録すると消えます</span><a class="btn pri" href="../zaiko/">📦 在庫タブで記録する</a></div>`);
+ if(st.length)A.push(`<div class="look"><span class="h">⚠ ${STALE}日以上、実物を見ていないタンク</span><span class="sub">アプリの日数は計算です。見たら「👁 見た」を押すと消えます（残量のkgも残すなら在庫タブで）</span><div class="lk">${st.map(o=>`<div><b>${esc(o.nm)}</b><small>${o.s?o.age+'日前':'記録なし'}</small>${seenBtn(o.nm,t)}</div>`).join('')}</div><a class="small" href="../zaiko/" style="display:inline-block;margin-top:8px">📦 在庫タブで残量も記録する</a></div>`);
  /* 発注の締切（3日以内＝今日、7日以内＝今週） */
  if(D.next)D.next.dl.forEach((dl,i)=>{if(!dl)return;const n=dd(dl,t);if(n<0||n>7)return;
   const its=D.next.items.filter(x=>x.q[i]>0).map(x=>`${shortName(x.name)} ${x.unit==='kg'?ton(x.q[i]):x.q[i]+esc(x.unit)}`);
@@ -421,6 +427,7 @@ function home(){const t=todayISO(),w7=addD(t,7);const A=[],B=[];const R=allRows(
  h+=`<p class="note" style="margin-top:20px">${esc(D.file)}（基準日 ${md0(D.base)}）を ${new Date(D.read).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} に読みました。正本を直したら「データ」から選び直してください。</p></div>`;
  return h}
 home.bind=()=>{bindCows();
+ for(const b of document.querySelectorAll('[data-seen]'))b.onclick=()=>{const m=seenMap(),id=b.dataset.seen,t=todayISO();if(m[id]===t){delete m[id];toast('取り消しました')}else{m[id]=t;toast('今日見た、にしました')}try{localStorage.setItem(SEEN,JSON.stringify(m))}catch(e){}render()};
  const ad=$('#tda');if(ad)ad.onclick=()=>{const d=$('#tdd').value,x=$('#tdx').value.trim();if(!d||!x)return toast('日付とやることを入れてください');const a=todos();a.push({d,x});a.sort((p,q)=>p.d<q.d?-1:1);saveTodos(a);render()};
  for(const b of document.querySelectorAll('[data-dn]'))b.onclick=()=>{const a=todos();a.splice(+b.dataset.dn,1);saveTodos(a);toast('済にしました');render()}};
 
@@ -493,7 +500,7 @@ function cowCard(tag){const I=cowIndex();const c=I[tag];const k=calOf(tag);const
  <dt>プラン・量</dt><dd>${esc(c?.pl||k?.plan||'—')}${k?.velos&&k.velos!==k.plan?`<span class="small">（Velosの登録 ${esc(k.velos)}）</span>`:''}</dd>
  ${k?.tank?`<dt>タンク</dt><dd>${esc(k.tank)}</dd>`:''}
  ${k?.stop?`<dt>給与停止</dt><dd>${md(k.stop)}</dd>`:''}
- </dl><div class="btns"><a class="btn pri" href="../daicho/#c-${encodeURIComponent(tag)}">📒 台帳で開く</a>${c?`<a class="btn" href="#map/${encodeURIComponent(c.sheet)}" id="gomap">🐄 配置図で見る</a>`:''}</div><p class="note">牛舎マップ ${esc(D.file)} の値。直すときはExcelの台帳・妊娠データで。</p></div>`;
+ </dl><div class="btns"><a class="btn pri" href="../daicho/#c-${encodeURIComponent(tag)}">📒 カルテで開く</a>${c?`<a class="btn" href="#map/${encodeURIComponent(c.sheet)}" id="gomap">🐄 配置図で見る</a>`:''}</div><p class="note">牛舎マップ ${esc(D.file)} の値。直すときはExcelの台帳・妊娠データで。</p></div>`;
  m.onclick=e=>{if(e.target===m||e.target.id==='cx'||e.target.id==='gomap')m.remove()};document.body.append(m)}
 
 function gauge(v,cap,safe){if(v==null||!cap)return'';const p=Math.max(0,Math.min(100,v/cap*100));return`<div class="gauge"><i class="${safe&&v<safe?'lo':''}" style="width:${p}%"></i></div>`}
@@ -1386,374 +1393,16 @@ route();
 
 </script>
 </template>
-<template id="t-daicho">
-<script>/* まとめたアプリ用：ほかのタブへのリンク（../zaiko/ など）を、タブの切り替えにする */(function(){var T={'zaiko':'zaiko','daicho':'daicho','gyusha-map':'map'};document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="../"]');if(!a||parent===window||!parent.goApp)return;var m=a.getAttribute('href').match(/^\.\.\/(zaiko|daicho|gyusha-map)\/(#.*)?$/);if(!m)return;e.preventDefault();e.stopPropagation();parent.goApp(T[m[1]],m[2]||'')},true)})()</script>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#23201b">
-<title>牛舎ポケット台帳</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@500;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
-<style>
-/* VOICE: 現場の道具。手袋でも押せる大きさ、迷わない順番。
-   IDEA: 黄色い耳標そのもの。牛のページは耳標の札から始まる。
-   PICTURE: 耳標の札＋その牛の時間の流れ（記録の時系列）と体重の線。
-   COLOUR/TYPE: 耳標の黄 #f2c230、牛舎の焦げ茶 #23201b、注意の赤 #c8402a。M PLUS 1p の太字で番号。
-   LAYOUT: 1段組み。上に検索、その下に監視リスト・一覧。牛のページは札→親子→記録。 */
-:root{color-scheme:light dark;--bg:light-dark(#f3f0e8,#141312);--card:light-dark(#fffdf8,#1f1d1a);--ink:light-dark(#1d1b17,#efebe3);--mute:light-dark(#625c52,#a59e92);--line:light-dark(#dcd5c6,#37332d);--tag:#f2c230;--tagink:#1d1a10;--head:#23201b;--acc:#c8402a;--ok:light-dark(#2f6b45,#7cc495)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
-header{background:var(--head);color:#f3efe6;padding:14px max(4vw,14px) 18px}
-.hrow{display:flex;align-items:center;gap:12px;max-width:760px;margin:0 auto}
-.hrow h1{font:800 20px/1.1 "M PLUS 1p",sans-serif;margin:0;flex:1}
-.hrow a{color:#f3efe6;font-size:14px;text-decoration:none;padding:10px 4px}
-.search{max-width:760px;margin:12px auto 0;position:relative}
-.search input{width:100%;font:800 26px/1 "M PLUS 1p",sans-serif;letter-spacing:.06em;padding:14px 16px;border-radius:14px;border:0;background:var(--tag);color:var(--tagink)}
-.search{display:flex;gap:8px}.search input{flex:1}.scanbtn{flex:none;width:64px;border:0;border-radius:14px;background:#f3efe6;color:#23201b;font:800 15px/1.1 'M PLUS 1p',sans-serif;cursor:pointer}
-.cam{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:4/3}.cam video{width:100%;height:100%;object-fit:cover;display:block}.cam .aim{position:absolute;left:8%;right:8%;top:38%;height:24%;border:3px solid var(--tag);border-radius:10px;box-shadow:0 0 0 999px rgb(0 0 0/.35)}
-.kid{font:700 17px/1 'M PLUS 1p',sans-serif;letter-spacing:.04em}
-.search input::placeholder{color:#6b5a1a;font-size:18px;letter-spacing:0}
-main{max-width:760px;margin:0 auto;padding:16px max(4vw,14px) 90px}
-h2{font:800 18px/1.3 "M PLUS 1p",sans-serif;margin:22px 0 8px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
-.list{display:grid;gap:8px}
-.row{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:56px;cursor:pointer;color:inherit;text-decoration:none;width:100%;text-align:left;font:inherit}
-.chip{flex:none;font:800 17px/1 "M PLUS 1p",sans-serif;background:var(--tag);color:var(--tagink);border-radius:8px 8px 14px 14px;padding:8px 9px;min-width:64px;text-align:center}
-.row .t{flex:1;font-size:14px;color:var(--mute)}.row .t b{color:var(--ink);font-size:15px}
-.due{flex:none;font-weight:700;font-size:14px;white-space:nowrap}.due.hot{color:var(--acc)}
-.filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
-.filters button,.btn{flex:none;font:700 15px/1 "Noto Sans JP",sans-serif;padding:12px 14px;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-.filters button.on,.btn.pri{background:light-dark(#23201b,#f2c230);color:light-dark(#f3efe6,#1d1a10);border-color:light-dark(#23201b,#f2c230)}
-.gone{opacity:.55}.hatsu{color:var(--acc);font-weight:800;margin-right:4px}.banner{background:light-dark(#e7e1d4,#2b2824);border-radius:12px;padding:10px 14px;margin-top:12px;font-size:15px}
-.btn.warn{color:var(--acc);border-color:var(--acc)}
-.btns{display:flex;flex-wrap:wrap;gap:8px}
-.empty{color:var(--mute);font-size:14px;padding:10px 2px}
-/* 牛のページ */
-.tagwrap{display:flex;gap:16px;align-items:center}
-.bigtag{flex:none;width:118px;height:132px;position:relative}
-.bigtag svg{width:100%;height:100%}
-.facts{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:15px}
-.facts dt{color:var(--mute)}.facts dd{margin:0;font-weight:700}
-.ped{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14px}
-.ped div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
-.ped small{display:block;color:var(--mute);font-size:13px}
-.ped a{color:inherit;font-weight:700}
-.alert{background:var(--acc);color:#fff;border-radius:12px;padding:12px 14px;font-weight:700;margin-top:12px}
-.note{background:var(--card);border-left:4px solid var(--tag);border-radius:8px;padding:10px 12px;margin-top:12px;font-size:15px}
-.fig{position:relative;height:170px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.tl{list-style:none;margin:0;padding:0;border-left:3px solid var(--line);margin-left:8px}
-.tl li{position:relative;padding:6px 0 12px 16px;cursor:pointer}
-.tl li::before{content:"";position:absolute;left:-8px;top:12px;width:13px;height:13px;border-radius:50%;background:var(--tag);border:2px solid var(--head)}
-.tl .d{font-size:13px;color:var(--mute);white-space:nowrap}.tl .k{font-weight:700;margin-right:6px}
-.tl li.治療::before{background:var(--acc)}.tl li.分娩::before{background:#4a8fd6}.tl li.移動::before{background:#999}
-/* シート（入力画面） */
-.sheet{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
-.sheet.open{display:flex}
-.panel{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px max(4vw,14px) 24px}
-.panel h3{font:800 19px/1.2 "M PLUS 1p",sans-serif;margin:0 0 10px}
-label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
-input,select,textarea{width:100%;font:16px "Noto Sans JP",sans-serif;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:46px}
-textarea{min-height:110px}
-:focus-visible{outline:3px solid var(--tag);outline-offset:2px}
-.types{display:flex;flex-wrap:wrap;gap:6px}
-.fab{position:fixed;right:max(4vw,14px);bottom:18px;z-index:5;font:800 17px/1 "M PLUS 1p",sans-serif;padding:16px 20px;border-radius:30px;border:0;background:var(--tag);color:var(--tagink);box-shadow:0 4px 14px rgb(0 0 0/.25);cursor:pointer}
-#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--head);color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10;max-width:90vw}
-#toast.on{opacity:1}
-@media (prefers-reduced-motion:reduce){#toast{transition:none}}
-.small{font-size:13px;color:var(--mute)}
-.body{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
-.body div{border:1px solid var(--line);border-radius:10px;padding:6px 8px;line-height:1.25}
-.body span{display:block;font-size:12px;color:var(--mute)}.body b{font:800 18px/1.2 "M PLUS 1p",sans-serif}.body small{margin-left:4px;font-size:12px;color:var(--mute)}
-details.bd{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:4px 12px 10px}details.bd summary{cursor:pointer;padding:10px 0;font-weight:700}
-.body2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
-</style>
-
-<header>
-  <div class="hrow"><h1>牛舎ポケット台帳</h1><a href="#" id="goHome">一覧</a><a href="#data" id="goData">データ</a></div>
-  <div class="search"><input id="q" placeholder="耳標 or 10桁番号（例 528J）" autocomplete="off" autocapitalize="characters" aria-label="耳標か個体識別番号で検索"><button class="scanbtn" id="scan" type="button" aria-label="バーコードを読み取る">読取</button></div>
-</header>
-<main id="app"></main>
-<button class="fab" id="fab" hidden>＋ 記録</button>
-<div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
-<div id="toast" role="status"></div>
-<script>
-{
-const K='pocket-daicho-v1';
-let db={cows:{},events:[],cfg:{gK:285,gA:283}};
-const app=document.getElementById('app'),q=document.getElementById('q'),sheet=document.getElementById('sheet'),panel=document.getElementById('panel'),fab=document.getElementById('fab');
-let filt='すべて',tlFilt='すべて',cur=null,wRange='2年',tlAll=false;
-function load(){IX=null;try{const s=localStorage.getItem(K);if(s){const d=JSON.parse(s);db={cows:d.cows||{},events:d.events||[],cfg:Object.assign({gK:285,gA:283},d.cfg||{})}}}catch(e){}}
-function save(){IX=null;try{localStorage.setItem(K,JSON.stringify(db));return true}catch(e){toast('保存できませんでした。データ画面から書き出してください');return false}}
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const today=()=>fmt(new Date());
-const addDays=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return fmt(d)};
-const diff=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5);
-const md=s=>s?s.slice(5).replace('-','/'):'';
-const norm=t=>String(t||'').replace(/[０-９Ａ-Ｚａ-ｚ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).toUpperCase().replace(/\s/g,'');
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-let tt;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
-
-/* 耳標の読み取り：300番台アンガス♀・200番台アンガス♂・500番台黒毛♀・400番台黒毛♂。末尾＝生まれ年度（I・Oは飛ばす、P=R8） */
-const LET='ABCDEFGHJKLMNPQRSTUVWXYZ';
-function decode(tag){const m=/^(\d)(\d\d)([A-Z])$/.exec(tag);if(!m)return null;
-  const bs={2:['アンガス','オス'],3:['アンガス','メス'],4:['黒毛和種','オス'],5:['黒毛和種','メス']}[m[1]]||['不明','不明'];
-  const i=LET.indexOf(m[3]);let r=i<0?null:8+(i-LET.indexOf('P'));const d0=new Date(),nowR=d0.getFullYear()-(d0.getMonth()<3?1:0)-2018;if(r!=null&&r>nowR)r-=24;/* 文字は24年で一巡。先の年度は1つ前の巡目 */
-  return{breed:bs[0],sex:bs[1],y:r==null?'年度不明':r>0?`R${r}年度生（${2018+r}年度）`:`${2018+r}年度生`}}
-
-const T={
- 治療:[['sym','症状'],['tx','処置・薬（獣医の指示どおり）'],['temp','体温（℃）','number'],['by','担当']],
- 授精:[['semen','精液（種雄牛）'],['by','担当']],
- 移植:[['embryo','受精卵（父×母）'],['by','担当']],
- 妊鑑:[['res','結果','＋ 妊娠|－ 空胎'],['by','担当']],
- 分娩:[['calf','子の耳標'],['csex','子の性別','メス|オス'],['cond','状態','正常|介助|難産|死産'],['sire','子の父（空欄なら直近の授精・移植から）']],
- 体重:[['kg','体重（kg）','number']],
- 移動:[['barn','牛舎'],['pen','房（A〜D・Ai など）']],
- メモ:[['memo','メモ']]};
-/* 体尺（cm）：体重の記録に任意で付ける。体重体尺の表と同じ並び */
-const BODY=[['ht','体高'],['hh','十字部高'],['bl','体長'],['cg','胸囲'],['cd','胸深'],['cw','胸幅'],['rl','尻長'],['hw','腰角幅'],['tw','かん幅'],['pw','座骨幅']];
-const hasBody=e=>BODY.some(([k])=>e[k]);
-function summary(e){const s=summ0(e);return e.type!=='メモ'&&e.memo?[s,e.memo].filter(Boolean).join('／'):s}
-function summ0(e){switch(e.type){
- case'治療':return[e.sym,e.tx,e.temp&&e.temp+'℃'].filter(Boolean).join('／');
- case'授精':return e.semen||'';case'移植':return e.embryo||'';case'妊鑑':return e.res||'';
- case'分娩':return[e.calf&&('子 '+e.calf),e.csex,e.cond].filter(Boolean).join('／');
- case'体重':return[e.kg&&e.kg+' kg',e.ht&&'体高'+e.ht,e.cg&&'胸囲'+e.cg].filter(Boolean).join('・');case'移動':return[e.barn,e.pen].filter(Boolean).join(' ');
- default:return e.memo||''}}
-let IX=null;function ix(){if(IX)return IX;IX={};for(const e of db.events)(IX[e.tag]||(IX[e.tag]=[])).push(e);for(const k in IX)IX[k].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);return IX}
-const evs=tag=>ix()[tag]||[];
-const active=t=>!(db.cows[t]||{}).gone;
-function loc(tag){const m=evs(tag).filter(e=>e.type==='移動').pop();const c=db.cows[tag]||{};return m?{barn:m.barn,pen:m.pen,since:m.date}:{barn:c.barn,pen:c.pen,since:null}}
-function preg(tag){let last=null;const ev=evs(tag);
-  for(const e of ev){if(e.type==='授精'||e.type==='移植')last=e;else if(e.type==='分娩')last=null;else if(e.type==='妊鑑'&&last&&String(e.res).startsWith('－'))last=null}
-  const c=db.cows[tag]||{};const lastCalv=(ev.filter(e=>e.type==='分娩').pop()||{}).date||'';
-  if(c.due&&c.due>lastCalv){const pd=ev.filter(e=>e.type==='妊鑑').pop();return{due:c.due,from:{date:'',type:'配布リスト'},list:true,vdue:pd&&pd.vdue,conf:ev.some(e=>e.type==='妊鑑'&&String(e.res).startsWith('＋')&&e.date>=lastCalv),left:diff(today(),c.due)}}
-  if(!last)return null;const d=decode(tag);const g=d&&d.breed==='アンガス'?+db.cfg.gA:+db.cfg.gK;
-  const due=addDays(last.date,g-(last.type==='移植'?7:0));
-  return{due,from:last,conf:ev.some(e=>e.type==='妊鑑'&&e.date>=last.date&&String(e.res).startsWith('＋')),left:diff(today(),due)}}
-function lastSemen(tag){const e=evs(tag).filter(e=>e.type==='授精'||e.type==='移植').pop();return e?(e.semen||(e.embryo||'').split('×')[0]||''):''}
-const tagLink=(t,lbl)=>db.cows[t]?`<a href="#c-${esc(t)}">${esc(lbl||t)}</a>`:esc(lbl||t||'—');
-
-function rowHTML(t,extra=''){const c=db.cows[t]||{},l=loc(t),d=decode(t);
-  return `<a class="row" href="#c-${esc(t)}"><span class="chip">${esc(t)}</span><span class="t"><b>${c.parity1?`<span class="hatsu">${c.parity1==='?'?'初?':'初'}</span>`:''}${esc(c.name||(d?d.breed+' '+d.sex:''))}${c.plan?` ・プラン${esc(c.plan)}`:''}</b><br>${c.gone?'除籍 '+esc(c.gone==='台帳外'?'（台帳外）':c.gone):esc([l.barn,l.pen].filter(Boolean).join(' ')||'居場所未登録')}</span>${extra}</a>`}
-
-function home(){fab.hidden=true;cur=null;
-  const all=Object.keys(db.cows).sort();const tags=all.filter(active);
-  if(!all.length){app.innerHTML=`<h2>はじめに</h2><div class="card"><p>まだ牛が登録されていません。</p><div class="btns"><button class="btn pri" id="sample">サンプルで試す</button><a class="btn" href="#data" style="text-decoration:none">CSVを取り込む</a><button class="btn" id="addCow">1頭ずつ登録</button></div><p class="small">データはこのスマホのブラウザの中だけに保存されます。週1回はデータ画面から書き出してください。</p></div>`;
-    document.getElementById('sample').onclick=loadSample;document.getElementById('addCow').onclick=()=>cowForm();return}
-  const w=tags.map(t=>({t,p:preg(t)})).filter(x=>x.p&&x.p.left<=30&&x.p.left>=-10).sort((a,b)=>a.p.left-b.p.left);
-  const ORD=['成雌牛舎','黒毛ドナー牛舎','総合牛舎','育成牛舎','試験牛舎','繁殖牛舎','放牧・その他'];const barns=['すべて',...[...new Set(tags.map(t=>loc(t).barn||'未登録'))].sort((a,b)=>(ORD.indexOf(a)+99)%99-(ORD.indexOf(b)+99)%99)];
-  const shown=tags.filter(t=>filt==='すべて'||(loc(t).barn||'未登録')===filt);
-  const rec=[...db.events].sort((a,b)=>(b.date+b.id)>(a.date+a.id)?1:-1).slice(0,6);
-  app.innerHTML=`<h2>分娩の監視（予定日の14日前から）</h2><div class="list">${w.length?w.map(x=>rowHTML(x.t,`<span class="due ${x.p.left<=14?'hot':''}">${x.p.left>=0?'あと'+x.p.left+'日':(-x.p.left)+'日超過'}<br><span class="small">${md(x.p.due)}${x.p.conf?'':'・未鑑定'}</span></span>`)).join(''):'<div class="empty">30日以内に分娩予定の牛はいません</div>'}</div>
-  <h2>最近の記録</h2><div class="list">${rec.length?rec.map(e=>`<a class="row" href="#c-${esc(e.tag)}"><span class="chip">${esc(e.tag)}</span><span class="t"><b>${esc(e.type)}</b> ${esc(summary(e))}<br>${esc(e.date)}</span></a>`).join(''):'<div class="empty">記録はまだありません</div>'}</div>
-  <h2>牛の一覧（${shown.length}頭）</h2><div class="filters">${barns.map(b=>`<button class="${b===filt?'on':''}" data-b="${esc(b)}">${esc(b)}</button>`).join('')}</div>
-  <div class="list" style="margin-top:8px">${shown.map(t=>rowHTML(t)).join('')}</div>
-  <div class="btns" style="margin-top:14px"><button class="btn" id="addCow">＋ 牛を登録</button></div>`;
-  app.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{filt=b.dataset.b;home()});
-  document.getElementById('addCow').onclick=()=>cowForm()}
-
-function tagSVG(t){return `<svg viewBox="0 0 118 132" aria-hidden="true"><path d="M59 4c8 0 13 5 13 11v6h30c8 0 12 5 12 12v78c0 10-8 17-18 17H22c-10 0-18-7-18-17V33c0-7 4-12 12-12h30v-6c0-6 5-11 13-11z" fill="var(--tag)" stroke="#8a6d12" stroke-width="2"/><circle cx="59" cy="16" r="5" fill="var(--bg)" stroke="#8a6d12" stroke-width="2"/><path d="M10 40h98" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><text x="59" y="${t.length>4?88:92}" text-anchor="middle" font-family="M PLUS 1p,sans-serif" font-weight="800" font-size="${t.length>4?26:34}" fill="var(--tagink)">${esc(t)}</text></svg>`}
-
-/* 牛舎マップ（スマホ版、同じ住所 yuasacam-lang.github.io）で読んだ正本の値を出す。読むだけ。 */
-function mapInfo(t){let M=null;try{M=JSON.parse(localStorage.getItem('gyusha-map-v1')||'null')}catch(e){}
- const go=`<a class="btn" style="text-decoration:none" href="../gyusha-map/#cow/${encodeURIComponent(t)}">🐄 マップで見る</a>`;
- if(!M)return`<div class="btns" style="margin-top:10px">${go}</div>`;
- let w=null;for(const [sh,secs] of Object.entries(M.maps||{}))for(const s of secs)for(const r of s.rooms)for(const c of r.cows)if(c.tag.replace(/^初\??/,'').trim()===t)w={sh,room:r.name,pl:c.pl,ng:c.ng};
- const k=(M.cal||[]).find(x=>x.tag===t);
- if(!w&&!k)return`<div class="btns" style="margin-top:10px">${go}</div>`;
- const v=(M.file.match(/v\d+_\d+/)||[''])[0];
- return`<h2>牛舎マップ <span class="small">${esc(v)}・基準日 ${esc(M.base||'')}</span></h2><div class="card"><dl class="facts" style="margin:0">
- ${w?`<dt>いる所</dt><dd>${esc(w.sh)}・${esc(w.room)}</dd>`:''}${(w&&w.pl)||(k&&k.plan)?`<dt>プラン・量</dt><dd>${esc((w&&w.pl)||k.plan)}</dd>`:''}
- ${k&&k.due&&!k.real?`<dt>分娩予定</dt><dd>${esc(k.due)}${k.wa?'（子牛 黒毛）':''}</dd>`:''}${k&&k.tank?`<dt>タンク</dt><dd>${esc(k.tank)}</dd>`:''}</dl>
- <div class="btns" style="margin-top:8px">${go}</div></div>`}
-function cowView(t){cur=t;const c=db.cows[t];if(!c){app.innerHTML=`<div class="card"><p>「${esc(t)}」は未登録です。</p><button class="btn pri" id="reg">この耳標で登録</button></div>`;fab.hidden=true;document.getElementById('reg').onclick=()=>cowForm(null,t);return}
-  fab.hidden=false;const d=decode(t),l=loc(t),p=preg(t),ev=evs(t);
-  const dam=c.dam&&db.cows[c.dam];const kids=Object.keys(db.cows).filter(k=>db.cows[k].dam===t).sort();
-  const age=c.birth?Math.floor(diff(c.birth,today())/30.44):null;
-  const wAll=ev.filter(e=>e.type==='体重'&&e.kg);const RD={'1年':365,'2年':730};
-  const wFrom=RD[wRange]&&wAll.length?addDays(wAll[wAll.length-1].date,-RD[wRange]):'';let w=wAll.filter(e=>e.date>=wFrom);if(w.length<2)w=wAll.slice(-2);let dg='';
-  if(w.length>1){const a=w[0],b=w[w.length-1],n=diff(a.date,b.date);const lb=x=>n>330?x.replace(/-/g,'/'):md(x);if(n>0)dg=`${((b.kg-a.kg)/n).toFixed(2)} kg/日（${lb(a.date)}〜${lb(b.date)}）`}
-  const wl=wAll[wAll.length-1],wp=wAll[wAll.length-2],wd=wl&&wp?Math.round((wl.kg-wp.kg)*10)/10:null;
-  const bs=ev.filter(e=>e.type==='体重'&&hasBody(e)),b1=bs[bs.length-1],b0=bs[bs.length-2];
-  const dlt=(k)=>{if(!b0||!b0[k]||!b1[k])return'';const v=Math.round((b1[k]-b0[k])*10)/10;return`<small>${v>0?'＋':v<0?'－':'±'}${Math.abs(v)}</small>`};
-  const bodyHTML=b1?`<h2>体尺</h2><div class="card"><div class="body">${BODY.filter(([k])=>b1[k]).map(([k,l])=>`<div><span>${l}</span><b>${esc(b1[k])}</b>${dlt(k)}</div>`).join('')}</div><p class="small" style="margin:8px 0 0">${esc(b1.date)} 測定（cm）${b0?`・小さい数字は前回（${esc(b0.date)}）との差`:''}・体尺の記録 ${bs.length}回</p></div>`:'';
-  const types=['すべて',...Object.keys(T)].filter(k=>k==='すべて'||ev.some(e=>e.type===k));if(!types.includes(tlFilt))tlFilt='すべて';
-  const tl0=ev.filter(e=>tlFilt==='すべて'||e.type===tlFilt).reverse(),tl=tlAll?tl0:tl0.slice(0,40);
-  app.innerHTML=`<div class="tagwrap"><div class="bigtag">${tagSVG(t)}</div><dl class="facts">
-   <dt>品種</dt><dd>${esc(d?d.breed+'・'+d.sex:'不明')}</dd><dt>生まれ</dt><dd>${esc(c.birth||(d?d.y:'—'))}${age!=null?`（${age}か月）`:''}</dd>
-   ${c.name?`<dt>名号</dt><dd>${esc(c.name)}</dd>`:''}<dt>居場所</dt><dd>${esc([l.barn,l.pen].filter(Boolean).join(' ')||'未登録')}${l.since?`<span class="small"> ${md(l.since)}〜</span>`:''}</dd><dt>個体識別</dt><dd>${c.kid?`<span class="kid">${esc(c.kid.slice(0,5))} ${esc(c.kid.slice(5,9))} ${esc(c.kid.slice(9))}</span>`:'<span class="small">未登録（「牛の情報を直す」か読取で登録）</span>'}</dd>${c.plan?`<dt>給餌プラン</dt><dd>${esc(c.plan)}</dd>`:''}${c.parity1?`<dt>初産</dt><dd><span class="hatsu">${c.parity1==='?'?'初?（初産か不明）':'初（初産）'}</span></dd>`:''}</dl></div>
-   ${c.gone?`<div class="banner">除籍 ${esc(c.gone==='台帳外'?'':c.gone)} ${esc(c.goneWhy||'')}</div>`:''}
-   ${p?(p.left<=14?`<div class="alert">分娩予定 ${esc(p.due)}（${p.left>=0?'あと'+p.left+'日':(-p.left)+'日超過'}）・監視中${p.conf?'':'・妊娠鑑定まだ'}${p.list&&p.vdue&&p.vdue!==p.due?`<br><span style="font-weight:400;font-size:14px">Velosでは ${esc(p.vdue)}</span>`:''}</div>`:`<div class="note">分娩予定 ${esc(p.due)}（あと${p.left}日）${p.conf?'・妊娠確認済み':'・妊娠鑑定まだ'}<br><span class="small">${p.list?'配布リストの予定日'+(p.vdue&&p.vdue!==p.due?`（Velosでは ${esc(p.vdue)}）`:''):esc(p.from.date)+'の'+esc(p.from.type)+'から計算した目安'}</span></div>`):''}
-   ${c.memo?`<div class="note">${esc(c.memo)}</div>`:''}
-   ${mapInfo(t)}
-   <h2>親と子</h2><div class="ped"><div><small>父</small>${esc(c.sire||'—')}</div><div><small>母</small>${tagLink(c.dam,c.dam||'—')}</div>
-   <div><small>母の父</small>${esc((dam&&dam.sire)||c.dsire||'—')}</div><div><small>母の母</small>${dam?tagLink(dam.dam,dam.dam||'—'):'—'}</div></div>
-   ${kids.length?`<p class="small" style="margin:10px 0 4px">子（${kids.length}頭）</p><div class="list">${kids.map(k=>rowHTML(k,`<span class="due">${esc(db.cows[k].birth?md(db.cows[k].birth):'')}</span>`)).join('')}</div>`:''}
-   <h2>体重</h2>${w.length?`<div class="card">${wAll.length>2?`<div class="filters" style="margin-bottom:6px">${['1年','2年','全部'].map(r=>`<button class="${r===wRange?'on':''}" data-r="${r}">${r}</button>`).join('')}</div>`:''}<div class="fig" id="wfig"><svg id="wsvg" role="img" aria-label="体重の推移"></svg></div><p class="small" style="margin:6px 0 0">最新 <b style="color:var(--ink);font-size:15px">${esc(wl.kg)} kg</b>（${esc(wl.date)}）${wd!=null?`・前回比 ${wd>0?'＋':wd<0?'－':'±'}${Math.abs(wd)} kg`:''}${dg?'<br>増体 '+esc(dg):''}</p></div>`:'<div class="empty">体重の記録はまだありません</div>'}${bodyHTML}
-   <h2>記録（${ev.length}件）</h2><div class="filters">${types.map(k=>`<button class="${k===tlFilt?'on':''}" data-f="${esc(k)}">${esc(k)}</button>`).join('')}</div>
-   <ul class="tl" style="margin-top:10px">${tl.length?tl.map(e=>`<li class="${esc(e.type)}" data-id="${esc(e.id)}"><span class="d">${esc(e.date)}</span><br><span class="k">${esc(e.type)}</span>${esc(summary(e))}${e.by?`<span class="small">（${esc(e.by)}）</span>`:''}</li>`).join(''):'<li>記録はまだありません</li>'}</ul>${tl0.length>tl.length?`<div class="btns" style="margin-top:6px"><button class="btn" id="tlMore">古い記録も見る（あと${tl0.length-tl.length}件）</button></div>`:''}
-   <div class="btns" style="margin-top:16px"><button class="btn" id="editCow">牛の情報を直す</button>${c.kid?`<button class="btn" id="nlbc">個体識別情報を調べる</button>`:''}</div>${c.kid?`<p class="small">番号をコピーして、家畜改良センターの検索サイト（www.id.nlbc.go.jp）を開きます。</p>`:''}`;
-  app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{tlFilt=b.dataset.f;tlAll=false;cowView(t)});
-  app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{wRange=b.dataset.r;const y=scrollY;cowView(t);scrollTo(0,y)});
-  const tm=document.getElementById('tlMore');if(tm)tm.onclick=()=>{tlAll=true;const y=scrollY;cowView(t);scrollTo(0,y)};
-  app.querySelectorAll('.tl li[data-id]').forEach(li=>li.onclick=()=>evForm(t,db.events.find(e=>e.id===li.dataset.id)));
-  document.getElementById('editCow').onclick=()=>cowForm(t);
-  const nb=document.getElementById('nlbc');if(nb)nb.onclick=async()=>{try{await navigator.clipboard.writeText(c.kid);toast('番号をコピーしました。検索欄に貼り付けてください')}catch(e){toast('番号：'+c.kid)}window.open('https://www.id.nlbc.go.jp/','_blank')};
-  if(w.length){const s=document.getElementById('wsvg');const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;
-    const xs=w.map(e=>new Date(e.date).getTime()),ys=w.map(e=>+e.kg);const x0=Math.min(...xs),x1=Math.max(...xs)||x0+1,y0=Math.min(...ys)*.95,y1=Math.max(...ys)*1.03;
-    const X=v=>36+(W-50)*((v-x0)/((x1-x0)||1)),Y=v=>H-22-(H-34)*((v-y0)/((y1-y0)||1));
-    const pts=w.map((e,i)=>[X(xs[i]),Y(ys[i])]);
-    s.innerHTML=`<line x1="36" x2="${W-8}" y1="${H-22}" y2="${H-22}" stroke="var(--line)"/><text x="30" y="${Y(y1)+10}" text-anchor="end" font-size="12" fill="var(--mute)">${Math.round(y1)}</text><text x="30" y="${H-24}" text-anchor="end" font-size="12" fill="var(--mute)">${Math.round(y0)}</text>
-     <polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${pts.length>40?2.5:4.5}" fill="var(--tag)" stroke="var(--ink)" stroke-width="${pts.length>40?1.2:2}"/>`).join('')}
-     <text x="36" y="${H-5}" font-size="12" fill="var(--mute)">${diff(w[0].date,w[w.length-1].date)>330?w[0].date.slice(0,7).replace('-','/'):md(w[0].date)}</text><text x="${W-8}" y="${H-5}" text-anchor="end" font-size="12" fill="var(--mute)">${diff(w[0].date,w[w.length-1].date)>330?w[w.length-1].date.slice(0,7).replace('-','/'):md(w[w.length-1].date)}</text>`};
-    const ro=new ResizeObserver(draw);ro.observe(s)}}
-
-function open(html){panel.innerHTML=html;sheet.classList.add('open');const f=panel.querySelector('input,select');if(f&&!('ontouchstart' in window))f.focus()}
-function close(){sheet.classList.remove('open')}
-sheet.addEventListener('click',e=>{if(e.target===sheet)close()});
-function field([k,lbl,kind],v){const val=esc(v??'');if(kind&&kind.includes('|'))return`<label for="f_${k}">${lbl}</label><select id="f_${k}" name="${k}"><option value=""></option>${kind.split('|').map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
-  return`<label for="f_${k}">${lbl}</label><input id="f_${k}" name="${k}" value="${val}" ${kind==='number'?'inputmode="decimal"':''}>`}
-function evForm(tag,ev,type){type=ev?ev.type:(type||'治療');
-  open(`<h3>${esc(tag)} に${ev?'記録を直す':'記録を足す'}</h3>${ev?'':`<div class="types">${Object.keys(T).map(k=>`<button class="btn ${k===type?'pri':''}" data-t="${k}">${k}</button>`).join('')}</div>`}
-   <form id="ef"><label for="f_date">日付</label><input type="date" id="f_date" name="date" value="${esc(ev?ev.date:today())}" required>
-   ${T[type].map(f=>field(f,ev?ev[f[0]]:'')).join('')}
-   ${type==='体重'?`<details class="bd" ${ev&&hasBody(ev)?'open':''}><summary>体尺も入れる（cm・任意）</summary><div class="body2">${BODY.map(([k,l])=>`<div>${field([k,l,'number'],ev?ev[k]:'')}</div>`).join('')}</div></details>`:''}
-   <div class="btns" style="margin-top:16px"><button class="btn pri" type="submit">保存</button><button class="btn" type="button" id="cx">やめる</button>${ev?'<button class="btn warn" type="button" id="del">削除</button>':''}</div></form>`);
-  panel.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>evForm(tag,null,b.dataset.t));
-  document.getElementById('cx').onclick=close;
-  if(ev){let armed=false;const d=document.getElementById('del');d.onclick=()=>{if(!armed){armed=true;d.textContent='もう一度押すと削除';return}db.events=db.events.filter(x=>x.id!==ev.id);save();close();route();toast('削除しました')}}
-  document.getElementById('ef').onsubmit=e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));
-    for(const k in o)o[k]=String(o[k]).trim();
-    if(type==='体重')for(const[k]of BODY)if(!o[k]){delete o[k];if(ev)delete ev[k]}
-    if(type==='分娩'){o.calf=norm(o.calf);if(!o.sire)o.sire=lastSemen(tag)}
-    if(ev)Object.assign(ev,o);else db.events.push(Object.assign({id:uid(),tag,type},o));
-    if(type==='分娩'&&o.calf&&!db.cows[o.calf]){const l=loc(tag);db.cows[o.calf]={birth:o.date,dam:tag,sire:o.sire,barn:l.barn,pen:l.pen,memo:o.cond==='死産'?'死産':''};toast(`子牛 ${o.calf} を登録しました`)}else toast('保存しました');
-    save();close();route()}}
-function cowForm(t,newTag){const c=t?db.cows[t]:{};
-  open(`<h3>${t?esc(t)+' の情報':'牛を登録'}</h3><form id="cf">
-   <label for="c_tag">耳標</label><input id="c_tag" name="tag" value="${esc(t||newTag||'')}" ${t?'readonly':''} required autocapitalize="characters">
-   <label for="c_name">名号（任意）</label><input id="c_name" name="name" value="${esc(c.name)}">
-   <label for="c_kid">個体識別番号（10桁・BSE耳標）</label><input id="c_kid" name="kid" value="${esc(c.kid)}" inputmode="numeric" maxlength="12">
-   <label for="c_birth">生年月日</label><input type="date" id="c_birth" name="birth" value="${esc(c.birth)}">
-   <label for="c_sire">父（種雄牛）</label><input id="c_sire" name="sire" value="${esc(c.sire)}">
-   <label for="c_dam">母（耳標）</label><input id="c_dam" name="dam" value="${esc(c.dam)}" autocapitalize="characters">
-   <label for="c_dsire">母の父（母が未登録のとき）</label><input id="c_dsire" name="dsire" value="${esc(c.dsire)}">
-   ${t?'':`<label for="c_barn">牛舎</label><input id="c_barn" name="barn"><label for="c_pen">房</label><input id="c_pen" name="pen">`}
-   <label for="c_memo">メモ</label><input id="c_memo" name="memo" value="${esc(c.memo)}">
-   <div class="btns" style="margin-top:16px"><button class="btn pri" type="submit">保存</button><button class="btn" type="button" id="cx">やめる</button>${t?'<button class="btn warn" type="button" id="del">この牛を削除</button>':''}</div></form>`);
-  document.getElementById('cx').onclick=close;
-  if(t){let armed=false;const d=document.getElementById('del');d.onclick=()=>{if(!armed){armed=true;d.textContent='記録ごと消えます。もう一度押すと削除';return}delete db.cows[t];db.events=db.events.filter(e=>e.tag!==t);save();close();location.hash='';route()}}
-  document.getElementById('cf').onsubmit=e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));const tag=norm(o.tag);if(!tag)return;
-    if(!t&&db.cows[tag]){toast('その耳標はもう登録されています');return}
-    delete o.tag;for(const k in o)o[k]=String(o[k]).trim();o.dam=norm(o.dam);o.kid=norm(o.kid).replace(/\D/g,'');if(o.kid&&o.kid.length!==10){toast('個体識別番号は10桁です');return}const dup=o.kid&&byKid(o.kid);if(dup&&dup!==tag){toast(`その番号は ${dup} に登録済みです`);return}db.cows[tag]=Object.assign(db.cows[tag]||{},o);save();close();location.hash='c-'+tag;route();toast('保存しました')}}
-
-/* データ画面：CSV取り込み・書き出し */
-function parseCSV(txt){const rows=[];let r=[],f='',qd=false;txt=txt.replace(/^﻿/,'');
-  for(let i=0;i<txt.length;i++){const ch=txt[i];if(qd){if(ch==='"'){if(txt[i+1]==='"'){f+='"';i++}else qd=false}else f+=ch}
-   else if(ch==='"')qd=true;else if(ch===','||ch==='\t'){r.push(f);f=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&txt[i+1]==='\n')i++;r.push(f);rows.push(r);r=[];f=''}else f+=ch}
-  if(f||r.length){r.push(f);rows.push(r)}return rows.filter(x=>x.some(v=>v.trim()))}
-function colKey(h){h=h.trim();if(/個体識別|識別番号|10桁|BSE/i.test(h))return'kid';if(/耳標|個体番号|^番号$/.test(h))return'tag';if(/生年月日|生年|誕生/.test(h))return'birth';if(/母の父|母父/.test(h))return'dsire';if(/^父|種雄/.test(h))return'sire';if(/^母/.test(h))return'dam';if(/牛舎|居場所|場所/.test(h))return'barn';if(/房/.test(h))return'pen';if(/名号|名前/.test(h))return'name';return null}
-const toDate=s=>{s=String(s||'').trim().replace(/[/.]/g,'-');const m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);return m?`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`:''};
-function importCSV(txt){const rows=parseCSV(txt);if(rows.length<2){toast('1行目に見出し、2行目からデータを入れてください');return}
-  const keys=rows[0].map(colKey);if(!keys.includes('tag')){toast('「耳標」の列が見つかりません');return}
-  let add=0,upd=0,mv=0;
-  for(const r of rows.slice(1)){const o={};keys.forEach((k,i)=>{if(k&&r[i]!=null&&String(r[i]).trim())o[k]=String(r[i]).trim()});const tag=norm(o.tag);if(!tag)continue;delete o.tag;
-    if(o.birth)o.birth=toDate(o.birth);if(o.kid)o.kid=norm(o.kid).replace(/\D/g,'');if(o.dam)o.dam=norm(o.dam);
-    const ex=db.cows[tag];const before=ex?loc(tag):null;
-    if(ex){const{barn,pen,...rest}=o;Object.assign(ex,rest);upd++;if((barn||pen)&&(before.barn!==barn||before.pen!==pen)){db.events.push({id:uid(),tag,type:'移動',date:today(),barn:barn||'',pen:pen||'',memo:'CSV取込'});mv++}}
-    else{db.cows[tag]=o;add++}}
-  save();toast(`新規 ${add}頭・更新 ${upd}頭・移動 ${mv}件`);route()}
-function dl(name,text,type){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
-  document.getElementById('out').value=text;toast('書き出しました（下の枠からコピーもできます）')}
-const csvCell=v=>/[",\n]/.test(v=String(v??''))?`"${v.replace(/"/g,'""')}"`:v;
-function dataView(){fab.hidden=true;cur=null;
-  app.innerHTML=`<h2>CSVを取り込む</h2><div class="card"><p class="small" style="margin-top:0">居場所台帳などのCSV。1行目の見出しに「耳標・生年月日・父・母・母の父・牛舎・房・名号」のどれかがあれば読み取ります。居場所が変わっていた牛には「移動」の記録が自動で付きます。</p>
-   <input type="file" id="file" accept=".csv,.txt,text/csv" aria-label="CSVファイル"><label for="paste">または貼り付け</label><textarea id="paste" placeholder="耳標,生年月日,父,母,牛舎,房"></textarea>
-   <div class="btns" style="margin-top:10px"><button class="btn pri" id="imp">取り込む</button></div></div>
-   <h2>職場データを取り込む（追加・更新）</h2><div class="card"><p class="small" style="margin-top:0">台帳などから作ったデータファイル（daicho-data-….json）を選びます。スマホで入れた記録は消えず、同じ記録は上書き、新しい記録だけ足されます。</p><input type="file" id="merge" accept=".json,application/json" aria-label="データファイル"></div>
-   <h2>バックアップ（週1回）</h2><div class="card"><div class="btns"><button class="btn pri" id="exJ">全データを書き出す（JSON）</button><button class="btn" id="exC">記録をCSVで書き出す（Excel用）</button></div>
-   <label for="out">書き出した中身（ダウンロードできないときはここからコピー）</label><textarea id="out" readonly></textarea>
-   <label for="restore">バックアップから戻す（全部入れ替え）</label><input type="file" id="restore" accept=".json,application/json"></div>
-   <h2>設定</h2><div class="card"><label for="gK">黒毛和種の妊娠期間（日）</label><input id="gK" inputmode="numeric" value="${esc(db.cfg.gK)}"><label for="gA">アンガスの妊娠期間（日）</label><input id="gA" inputmode="numeric" value="${esc(db.cfg.gA)}">
-   <p class="small">分娩予定＝授精日＋妊娠期間。移植は7日胚として7日引きます。職場で使っている日数に合わせて直してください。</p><button class="btn" id="saveCfg">設定を保存</button></div>
-   <h2>全部消す</h2><div class="card"><p class="small" style="margin-top:0">登録 ${Object.keys(db.cows).length}頭・記録 ${db.events.length}件。消す前に必ず書き出してください。</p><button class="btn warn" id="wipe">全データを消す</button></div>`;
-  document.getElementById('imp').onclick=()=>{const f=document.getElementById('file').files[0];if(f){const r=new FileReader();r.onload=()=>importCSV(String(r.result));r.readAsText(f)}else importCSV(document.getElementById('paste').value)};
-  document.getElementById('exJ').onclick=()=>dl(`pocket-daicho-${today()}.json`,JSON.stringify(db),'application/json');
-  document.getElementById('exC').onclick=()=>{const keys=['date','tag','type','sym','tx','temp','semen','embryo','res','calf','csex','cond','sire','kg',...BODY.map(b=>b[0]),'barn','pen','memo','by'];
-    const head=['日付','耳標','種類','症状','処置・薬','体温','精液','受精卵','鑑定結果','子の耳標','子の性別','分娩状態','子の父','体重kg',...BODY.map(b=>b[1]+'cm'),'牛舎','房','メモ','担当'];
-    dl(`pocket-daicho-records-${today()}.csv`,[head,...[...db.events].sort((a,b)=>a.date<b.date?-1:1).map(e=>keys.map(k=>e[k]))].map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv')};
-  document.getElementById('merge').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(String(r.result));if(!d.cows||!d.events)throw 0;let nc=0,ne=0,ue=0;
-    for(const[t,c]of Object.entries(d.cows)){if(!db.cows[t])nc++;db.cows[t]=Object.assign(db.cows[t]||{},c);if(!c.gone)delete db.cows[t].gone}
-    const byId=new Map(db.events.map((x,i)=>[x.id,i]));for(const ev of d.events){if(byId.has(ev.id)){db.events[byId.get(ev.id)]=ev;ue++}else{db.events.push(ev);ne++}}
-    save();toast(`牛 新規${nc}頭・記録 新規${ne}件・更新${ue}件`);location.hash='';route()}catch(x){toast('このファイルは読めませんでした')}};r.readAsText(f)};
-  document.getElementById('restore').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(String(r.result));if(!d.cows||!d.events)throw 0;db={cows:d.cows,events:d.events,cfg:Object.assign({gK:285,gA:283},d.cfg||{})};save();toast('バックアップから戻しました');route()}catch(x){toast('このファイルは読めませんでした')}};r.readAsText(f)};
-  document.getElementById('saveCfg').onclick=()=>{db.cfg.gK=+document.getElementById('gK').value||285;db.cfg.gA=+document.getElementById('gA').value||283;save();toast('保存しました')};
-  let armed=false;const w=document.getElementById('wipe');w.onclick=()=>{if(!armed){armed=true;w.textContent='本当に消す（もう一度押す）';return}db={cows:{},events:[],cfg:db.cfg};save();location.hash='';route();toast('全部消しました')}}
-
-function loadSample(){const D=n=>addDays(today(),n);
-  db.cows={'528J':{name:'さくら',birth:'2021-04-12',sire:'北福桜',dam:'503E',memo:'サンプルデータ'},'503E':{name:'はるか',birth:'2016-03-02',sire:'勝照福',dam:'',dsire:'紋次郎'},
-   '541L':{birth:'2023-05-20',sire:'百合勝',dam:'528J'},'312M':{birth:'2024-03-10',sire:'Angus A',dam:''},'570P':{birth:D(-60),sire:'福之姫',dam:'528J'},'433N':{birth:'2025-06-01',sire:'安福久',dam:'503E'}};
-  db.events=[
-   {id:uid(),tag:'528J',date:D(-300),type:'移動',barn:'成雌牛舎',pen:'A'},{id:uid(),tag:'528J',date:D(-60),type:'分娩',calf:'570P',csex:'メス',cond:'正常',sire:'福之姫'},
-   {id:uid(),tag:'528J',date:D(-272),type:'授精',semen:'福之姫',by:'湯浅'},{id:uid(),tag:'528J',date:D(-230),type:'妊鑑',res:'＋ 妊娠'},
-   {id:uid(),tag:'528J',date:D(-20),type:'治療',sym:'食欲不振',tx:'獣医往診・指示どおり投薬',temp:'39.8',by:'湯浅'},
-   {id:uid(),tag:'503E',date:D(-200),type:'移動',barn:'成雌牛舎',pen:'C'},{id:uid(),tag:'503E',date:D(-276),type:'授精',semen:'勝照福',by:'湯浅'},{id:uid(),tag:'503E',date:D(-230),type:'妊鑑',res:'＋ 妊娠'},
-   {id:uid(),tag:'312M',date:D(-100),type:'移動',barn:'育成牛舎',pen:'B'},{id:uid(),tag:'312M',date:D(-250),type:'移植',embryo:'Angus B×305K'},
-   {id:uid(),tag:'541L',date:D(-30),type:'移動',barn:'総合牛舎',pen:'A'},{id:uid(),tag:'570P',date:D(-14),type:'移動',barn:'成雌牛舎',pen:'A'},
-   ...[[-60,32],[-45,48],[-30,61],[-14,78],[-1,92]].map(([d,kg])=>({id:uid(),tag:'570P',date:D(d),type:'体重',kg:String(kg)}))];
-  save();toast('サンプルを入れました');route()}
-
-function route(){const h=decodeURIComponent(location.hash.slice(1));close();
-  if(h==='data')dataView();else if(h.startsWith('c-'))cowView(h.slice(2));else home();window.scrollTo(0,0)}
-window.addEventListener('hashchange',route);
-const byKid=n=>Object.keys(db.cows).find(k=>(db.cows[k].kid||'')===n);
-function openKid(n){const t=byKid(n);if(t){location.hash='c-'+t;return}askKid(n)}
-q.addEventListener('keydown',e=>{if(e.key==='Enter'){const t=norm(q.value);if(!t)return;q.value='';q.blur();if(/^\d{10}$/.test(t))openKid(t);else location.hash='c-'+t}});
-q.addEventListener('input',()=>{const t=norm(q.value);if(!t||location.hash.startsWith('#c-')&&!t)return;const hits=Object.keys(db.cows).filter(k=>k.includes(t)||(/^\d{4,}$/.test(t)&&(db.cows[k].kid||'').includes(t))).sort((a,b)=>(active(b)-active(a))||(a<b?-1:1)).slice(0,10);
-  if(location.hash&&location.hash!=='#')history.replaceState(null,'',location.pathname+location.search);fab.hidden=true;
-  app.innerHTML=`<h2>「${esc(t)}」の候補</h2><div class="list">${hits.map(k=>rowHTML(k)).join('')||`<div class="empty">見つかりません。Enterでこの耳標を登録できます。</div>`}</div>`});
-fab.onclick=()=>cur&&evForm(cur);
-let stream=null,scanning=false;
-function stopCam(){scanning=false;try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}stream=null}
-function askKid(n){stopCam();open(`<h3>この番号はどの牛？</h3><p class="kid" style="font-size:22px;margin:4px 0 8px">${esc(n.slice(0,5))} ${esc(n.slice(5,9))} ${esc(n.slice(9))}</p><p class="small">まだ牛と結び付いていない個体識別番号です。耳標（試験場の管理No.）を入れると、次からはこの番号ですぐ開きます。</p>
-  <form id="kf"><label for="k_tag">耳標（例 531P）</label><input id="k_tag" autocapitalize="characters" required><div class="btns" style="margin-top:14px"><button class="btn pri" type="submit">結び付ける</button><button class="btn" type="button" id="cx">やめる</button></div></form>`);
-  document.getElementById('cx').onclick=close;
-  document.getElementById('kf').onsubmit=e=>{e.preventDefault();const t=norm(document.getElementById('k_tag').value);if(!t)return;db.cows[t]=Object.assign(db.cows[t]||{},{kid:n});save();close();toast(`${t} に番号を登録しました`);location.hash='c-'+t;route()}}
-async function startScan(){
-  if(!('BarcodeDetector' in window)){toast('この端末のブラウザはバーコード読取に対応していません。10桁を手で入れてください');q.focus();return}
-  let fm=['itf','code_128','code_39','codabar','ean_13','qr_code','data_matrix'];try{const sup=await BarcodeDetector.getSupportedFormats();fm=fm.filter(f=>sup.includes(f))}catch(e){}
-  const det=new BarcodeDetector({formats:fm});
-  open(`<h3>耳標のバーコードを枠に合わせる</h3><div class="cam"><video id="vid" playsinline muted></video><div class="aim"></div></div><p class="small" id="scanmsg">黄色い耳標のバーコードを横向きに、枠の中へ。読めないときは明るい場所で、少し離して。</p><div class="btns"><button class="btn" id="cx">やめる</button></div>`);
-  document.getElementById('cx').onclick=()=>{stopCam();close()};
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false})}catch(e){toast('カメラを使えませんでした。Chromeの設定でカメラを許可してください');close();return}
-  const v=document.getElementById('vid');v.srcObject=stream;try{await v.play()}catch(e){}
-  scanning=true;
-  const tick=async()=>{if(!scanning||!sheet.classList.contains('open')){stopCam();return}
-    try{const r=await det.detect(v);for(const b of r){const raw=String(b.rawValue||'');const m=raw.replace(/\s/g,'').match(/\d{10}/);
-      if(m){try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}stopCam();close();openKid(m[0]);return}
-      const el=document.getElementById('scanmsg');if(el)el.textContent='読めた内容：'+raw.slice(0,40)+'（10桁の番号が見つかりません）'}}catch(e){}
-    setTimeout(tick,180)};
-  tick()}
-document.getElementById('scan').onclick=startScan;
-sheet.addEventListener('click',e=>{if(e.target===sheet)stopCam()});
-document.getElementById('goHome').onclick=e=>{e.preventDefault();q.value='';history.replaceState(null,'',location.pathname+location.search);route()};
-load();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-route();
-
-}
-</script>
-</template>
 
 <script>
 const TABS=['today','map','zaiko','daicho'],TKEY='gyusha-app-tab',FR={};
 /* v7：「今日」はマップタブの今日の画面（同じ枠）。マップの中で画面を変えたら上のタブの色も合わせる */
 function topSel(t){document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t))}
 function frame(t){if(FR[t])return FR[t];
+ /* v8：カルテは単体アプリ（../daicho/）をそのまま枠で開く。カルテを直せば、ここも同じものになる */
+ if(t==='daicho'){const f=document.createElement('iframe');f.title='牛舎カルテ';f.setAttribute('allow','camera; clipboard-read; clipboard-write; web-share');
+  f.src='../daicho/'+(location.hash.startsWith('#daicho/')?'#'+location.hash.slice(8):'');
+  f.addEventListener('load',()=>{f.dataset.ready='1';karteLinks(f)});document.getElementById('frames').append(f);return FR[t]=f}
  const doc='<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">'+document.getElementById('t-'+t).innerHTML+'</html>';
  const f=document.createElement('iframe');f.title=t;f.setAttribute('allow','camera; clipboard-read; clipboard-write; web-share');
  f.src=URL.createObjectURL(new Blob([doc],{type:'text/html'}));
@@ -1770,6 +1419,11 @@ function goApp(t,hash){if(!TABS.includes(t))t='map';if(t==='today'){t='map';hash
    /* マップは見るだけの画面なので、戻ってきたら在庫・台帳の新しい値で描き直す */
    else if(t==='map'&&!was)cw.dispatchEvent(new HashChangeEvent('hashchange'))}catch(e){}};
  if(f.dataset.ready)w();else f.addEventListener('load',w,{once:true})}
+/* カルテの中の「🐄マップ」「📦在庫」は、枠の中で開かずに上のタブを切りかえる */
+function karteLinks(f){try{const d=f.contentDocument;if(!d||d.__gm)return;d.__gm=1;
+ d.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="../"]');if(!a)return;
+  const m=a.getAttribute('href').match(/^\.\.\/(zaiko|gyusha-map)\/(#.*)?$/);if(!m)return;e.preventDefault();e.stopPropagation();
+  if(m[1]==='zaiko')goApp('zaiko');else goApp('map',m[2]&&m[2]!=='#map'?m[2]:'#map')},true)}catch(e){}}
 /* 牛舎マップの「まとめて送る」が使う：在庫タブの stockRows()（在庫CSVの中身）を呼ぶ */
 function zaikoStockRows(){return new Promise((ok,ng)=>{const f=frame('zaiko');
  const go=()=>{try{ok(f.contentWindow.stockRows())}catch(e){ng(e)}};
